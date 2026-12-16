@@ -4,7 +4,7 @@ A concert venue sent fans to the wrong entrance. You have two poster drafts, a c
 
 ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, review how your answers and citations were scored.
 
-**Student beta 3** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
+**Student beta 4** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
 
 [Get the Windows ZIP](https://github.com/ethanbickhart2-cyber/ClueSlate/releases) · [First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
 
@@ -12,9 +12,9 @@ ClueSlate is a free digital forensics practice lab for Windows. Work through fiv
 
 ## Start on Windows
 
-1. From [Releases](https://github.com/ethanbickhart2-cyber/ClueSlate/releases), find **v0.8.0-beta.3** and download **ClueSlate-0.8.0-beta3-windows.zip**. If the attachment is pending, **Code → Download ZIP** gives you the current source.
+1. From [Releases](https://github.com/ethanbickhart2-cyber/ClueSlate/releases), find **v0.8.0-beta.4** and download **ClueSlate-0.8.0-beta4-windows.zip**. If the attachment is pending, **Code → Download ZIP** gives you the current source.
 2. Choose **Extract All** into a new, writable folder. Open the extracted folder that contains **ClueSlate.bat**. Keep older copies separate to preserve their notes and scores.
-3. Double-click **ClueSlate.bat**. The unsigned launcher downloads about 93 MB from Python.org and the Python Package Index, verifies the SHA-256 hashes and tests the practice screens. Keep the setup window open. The runtime stays in this folder. You do not need to install Python first.
+3. Double-click **ClueSlate.bat**. The unsigned launcher downloads about 93 MB from Python.org and the Python Package Index, verifies the SHA-256 hashes and tests both the practice lab and the offline workbench. Keep the setup window open. The runtime stays in this folder. You do not need to install Python first.
 4. In **Practice**, start **The wrong door**. Compare the display with each design using **Compare files**. Try adding a space to a temporary copy and watch the fingerprint change.
 5. Choose an answer and a source for each question. Try **Hint** or ask “What is a hash?” After the fourth question, select **Submit case**. Use **View** to reopen any record in the debrief.
 
@@ -84,7 +84,7 @@ Try `Transfer review E1 E2 job 52`, `Find duplicate files`, `Who sent the file?`
 
 ## Verification
 
-The automated checks cover all five investigations and the offline tutor. The [GitHub Actions workflow](.github/workflows/checks.yml) tests Python 3.12 and 3.13 on Windows and Linux. The Windows 3.12 job also runs the student installer from a clean checkout. The workbench check imports a synthetic empty PCAPNG file and verifies that analysis finishes and the window closes. One optional integration test requires private samples. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
+The automated checks cover all five investigations and the offline tutor. The [GitHub Actions workflow](.github/workflows/checks.yml) tests Python 3.12 and 3.13 on Windows and Linux. The Windows 3.12 job also runs the student installer from a clean checkout. Windows tests cover shortened folder names on drives that support them. The workbench check imports a synthetic empty PCAPNG file and verifies that analysis finishes and the window closes. One optional integration test requires private samples. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
 
 ## Development
 

@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import re
+import sys
 from pathlib import Path
 from .sanitize import one_line
 
@@ -18,6 +19,27 @@ RULE = re.compile(r"^(?:only (.+?) (?:may|can|shall|should|must) (?:go\b|be (?:s
 def safe(text, limit=260):
     return one_line(text,limit).translate(str.maketrans("[]<>*#"+chr(96),"()‹›·№’"))
 
+def _matches_managed_path(path: Path) -> bool:
+    """Accept Windows short names without treating a redirected path as valid."""
+    resolved = path.resolve(strict=True)
+    if resolved == path:
+        return True
+    if sys.platform != "win32":
+        return False
+
+    # Windows TEMP can contain an 8.3 alias. Expand the spelling independently
+    # of resolve(), which also follows links and junctions.
+    import ctypes
+    from ctypes import wintypes
+
+    expand = ctypes.WinDLL("kernel32", use_last_error=True).GetLongPathNameW
+    expand.argtypes = (wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+    expand.restype = wintypes.DWORD
+    buf = ctypes.create_unicode_buffer(32768)
+    count = expand(str(path), buf, len(buf))
+    return 0 < count < len(buf) and Path(buf.value) == resolved
+
+
 def verified(db,row,binary=False):
     """Require the exact managed path, regular file and digest before decoding."""
     root = db.path.absolute().parent / "evidence"
@@ -27,7 +49,7 @@ def verified(db,row,binary=False):
     if stored.parent != parent or rel.anchor or ".." in rel.parts:
         raise ValueError("Invalid location")
     path = stored / rel if row["kind"]=="folder" else stored
-    if path.relative_to(parent).parts[-1] != rel.name or path.resolve(strict=True)!=path:
+    if path.relative_to(parent).parts[-1] != rel.name or not _matches_managed_path(path):
         raise ValueError("Unexpected path")
     if not path.is_file() or path.stat().st_size != row["size_bytes"] or path.stat().st_size > LIMIT:
         raise ValueError("Unavailable or too large")

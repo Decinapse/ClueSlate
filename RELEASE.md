@@ -1,10 +1,10 @@
-# ClueSlate 0.8.0 Beta 3 — Digital forensics practice lab
+# ClueSlate 0.8.0 Beta 4 — Digital forensics practice lab
 
 Which poster appeared on the venue screen, and can a shared login tell you who put it there? In ClueSlate, you earn points for both your conclusion and the evidence you cite.
 
 ## Start on Windows x64
 
-1. Download **ClueSlate-0.8.0-beta3-windows.zip** under Assets. Choose **Extract All** into a new folder.
+1. Download **ClueSlate-0.8.0-beta4-windows.zip** under Assets. Choose **Extract All** into a new folder.
 2. Open **ClueSlate** and double-click **ClueSlate.bat**. Keep the setup window open. The unsigned launcher downloads and verifies about 93 MB on first use.
 3. Start **The wrong door**. Allow about five minutes. Practice works offline after setup.
 
@@ -14,7 +14,7 @@ Which poster appeared on the venue screen, and can a shared login tell you who p
 - Compare file hashes, reconstruct events across time zones and decide what conflicting records can establish.
 - Ask the offline tutor for hints, revisit a cited record and retry while keeping your notes and best score.
 
-Beta 3 refreshes the walkthroughs and screenshots, adds a Windows first-launch check to CI and makes missed routing checks fail the build. It includes the Beta 2 fixes for empty PCAPNG files and UTC guidance.
+Beta 4 fixes a Windows issue where the offline assistant could overlook documents in folders with shortened names. Setup now tests the practice lab and the offline workbench before it marks the installation ready. If setup stops, the message identifies which step failed.
 
 ## Feedback and limits
 

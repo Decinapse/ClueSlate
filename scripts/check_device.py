@@ -1,5 +1,6 @@
 """Offline installation check using only temporary synthetic records."""
-import sys, tempfile, os, stat
+import sys, tempfile, os
+from contextlib import ExitStack
 from struct import pack
 from pathlib import Path
 if sys.platform != "win32":
@@ -30,9 +31,12 @@ def wait(worker):
         app.processEvents()
     assert not errors, errors
 
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory() as tmp, ExitStack() as cleanup:
     cfg=AppConfig(data_dir=Path(tmp)/"db")
     db=Database(cfg.db_path)
+    # On Windows an open SQLite file prevents TemporaryDirectory cleanup.
+    # Close the UI and database even when a later check raises.
+    cleanup.callback(db.close)
     store=EvidenceStore(db,cfg.evidence_dir)
     ctx=AppContext(db,store,cfg)
     cid=db.create_case("Installation check")
@@ -50,6 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert log_item.verdict=="verified"
     print("PASS  sample acquisition, hashes and analysis")
     win=MainWindow(ctx)
+    cleanup.callback(win.close)
     win.show()
     for key in win._pages_by_key:
         win._show(key)
@@ -57,12 +62,21 @@ with tempfile.TemporaryDirectory() as tmp:
     print("PASS  eight desktop pages")
     win._show("chat")
     chat=win._pages_by_key["chat"]
-    for i in range(chat.shortcuts.layout().count()):
-        chat.shortcuts.layout().itemAt(i).widget().click()
+    shortcuts = chat.shortcuts.layout()
+    assert shortcuts.count() == 15
+    for i in range(shortcuts.count()):
+        button = shortcuts.itemAt(i).widget()
+        previous = db.list_chat_messages(cid, limit=1)
+        button.click()
+        assert chat._worker is not None, f"{button.text()} did not start"
         wait(chat._worker)
-        msg=db.list_chat_messages(cid)[-1]
-        assert msg["model"]==NAME and msg["content"].startswith("##"),msg
-        if i==13:
+        latest = db.list_chat_messages(cid, limit=1)
+        assert latest and latest != previous, f"{button.text()} produced no new reply"
+        msg = latest[0]
+        assert msg["role"] == "assistant" and msg["model"] == NAME and msg["content"].startswith("##"), (
+            button.text(), msg["model"], msg["content"][:200]
+        )
+        if button.text() == "Elapsed time":
             assert "30 seconds" in msg["content"]
     print("PASS  fifteen offline shortcuts including UTC interval")
     chat._quick("Transfer review")
@@ -106,9 +120,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert closed
     print("PASS  empty PCAPNG analysis finished and the desktop closed normally")
     app.processEvents()
-    db.close()
-    Path(item.stored_path).chmod(stat.S_IREAD | stat.S_IWRITE)
-    Path(imported.stored_path).chmod(stat.S_IREAD|stat.S_IWRITE)
-    Path(log_item.stored_path).chmod(stat.S_IREAD|stat.S_IWRITE)
     assert not errors,errors
 print("Core device check passed.")

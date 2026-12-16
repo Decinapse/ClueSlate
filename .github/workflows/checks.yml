@@ -41,4 +41,4 @@ jobs:
         run: |
           call ClueSlate.bat --check-only || exit /b 1
           if not exist ".student-runtime\ready-080" exit /b 1
-          ".student-runtime\python.exe" scripts\check_device.py || exit /b 1
+          ".student-runtime\python.exe" scripts\evaluate_core.py || exit /b 1

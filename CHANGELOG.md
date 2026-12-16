@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 Beta 4
+
+- Fixed missing results in the offline assistant when Windows uses a short folder name. The reader still checks the managed path, file size and SHA-256 digest.
+- First launch now checks the workbench as well as all five practice cases. Running `ClueSlate.bat --check-only` repeats the checks on an existing installation.
+- Windows setup names the step that failed. The desktop test closes its database on failure so the original error stays visible.
+
 ## 0.8.0 Beta 3
 
 - Refreshed both desktop screenshots, the Windows quick start and the optional model instructions. Added guidance for failed installs and preserving progress.

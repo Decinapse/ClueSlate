@@ -7,17 +7,23 @@
 If you want to verify the download, open PowerShell in the folder containing the original ZIP and run the following command.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\ClueSlate-0.8.0-beta3-windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ClueSlate-0.8.0-beta4-windows.zip
 ```
 
 Compare the entire hash with the Windows ZIP hash in the release notes. GitHub's automatic source archives have different hashes. If the values differ, stop and check the filename and source. If a school or work computer blocks scripts, ask the administrator for help. Leave security controls enabled.
+
+## Check an installation
+
+Open PowerShell in the folder that contains the launcher and run `.\ClueSlate.bat --check-only`. A clean install downloads and verifies the runtime first. On later runs this checks the installed libraries, all five practice cases and the offline workbench without downloading again. Look for **ClueSlate checks passed**. These checks use temporary records and leave your own progress alone.
 
 ## If setup stops
 
 - **No launcher visible** — Use **Extract All** first. Open the inner folder containing `main.py`. Windows may hide the `.bat` extension. Look for the ClueSlate Windows batch file.
 - **Download failed** — Setup needs access to `www.python.org` and `files.pythonhosted.org`. Check the connection and run the launcher again. If it still fails, retry in a fresh, writable folder.
 - **Integrity error** — Stop. Download a fresh copy from the project release page. Leave the verification checks in place.
-- **Window closes immediately** — Open PowerShell in the extracted folder and run `.\ClueSlate.bat --check-only` to see setup messages. After setup, run `.\Check-ClueSlate.bat` to exercise both the lab and the workbench.
+- **Window closes immediately** — Use the installation check above to keep the output visible. If it passes but the desktop does not open, run `.\.student-runtime\python.exe main.py` in that folder to see the startup error.
+
+**Offline assistant cannot read a verified file** — Beta 4 recognizes Windows short folder names such as `STUDEN~1`. If the problem persists, confirm that you selected the correct case and that the saved copy still matches its recorded hash.
 
 ## Keep your progress
 
