@@ -1,0 +1,14 @@
+Train set before (204, 228)
+Regularization 0.0001 4-fold (216, 228) loss 0.2091
+Development (43, 44)
+Regularization 0.001 4-fold (213, 228) loss 0.2098
+Development (43, 44)
+Regularization 0.01 4-fold (212, 228) loss 0.2233
+Development (42, 44)
+Regularization 0.05 4-fold (212, 228) loss 0.2482
+Development (40, 44)
+Regularization 0.2 4-fold (211, 228) loss 0.2921
+Development (39, 44)
+Regularization 1.0 4-fold (210, 228) loss 0.3842
+Development (38, 44)
+Selected 0.0001 train set after (228, 228)

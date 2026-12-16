@@ -1,0 +1,52 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Virtualenv ---
+.venv/
+venv/
+
+# --- Runtime data (DB, evidence copies, exports, config.json which may hold
+# ---     an LLM API key) — never commit ---
+data/
+
+# --- Scratch / screenshots ---
+shots/
+*.log
+
+# --- OS ---
+Thumbs.db
+desktop.ini
+.DS_Store
+models/*.gguf
+models/*.tmp
+
+# Local secrets, evidence and test material
+.env
+.env.*
+*.key
+*.pem
+*.db
+*.db-*
+*.sqlite*
+*.evtx
+*.hive
+*.pcap*
+*.dmp
+*.raw
+*.E01
+*.zip
+tests/fixtures/
+evidence/
+exports/
+config.json
+active-folder.txt
+training/*.npz
+.coverage
+.ruff_cache/
+.idea/
+.vscode/
+.student-runtime/
+.clueslate-python.zip

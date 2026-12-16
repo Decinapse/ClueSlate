@@ -1,0 +1,8 @@
+Loading Qwen and ClueSlate output weights on CPU...
+PASS delivery expected delivery 6.63 seconds
+PASS exposure expected exposure 0.33 seconds
+PASS time expected time 0.34 seconds
+PASS entropy expected entropy 0.38 seconds
+PASS actor expected actor 0.36 seconds
+PASS overview expected overview 0.43 seconds
+6/6 test questions routed correctly. Check answers against the sources.
