@@ -130,8 +130,9 @@ LABS = (
               ("Compare the header with the approved field list.", "Exclude the header and count rows with a value in the unauthorized column."),
               "Both data rows contain a fictional emergency phone number beyond the approved fields."),
             Q("Which conclusion does the printer audit support?", ("Copies were destroyed", "A hold was logged, later use is unknown", "A person printed it"), 1, "E",
-              ("Check the last available time and what the export covers.", "What happened before the log ended, and which records are missing?"),
-              "The hold came 32 seconds after acceptance. There is no print history or deletion record."),
+              ("Check which events the printer recorded.", "Does the audit give a date for the hold or show what happened afterward?"),
+              "The printer logged a hold but gave no date. If both events occurred on the same UTC date, "
+              "the hold followed acceptance by 32 seconds. The records do not establish whether anyone printed or deleted the file."),
         ), "Evidence of arrival, access, printing and deletion must be assessed separately."),
     Lab("noise", "Static on air", "Testing a false alarm", "Advanced", 12,
         "An audio lab flagged a random-looking binary after repeated sign-in failures. Decide which claims survive a comparison with the lab records.",

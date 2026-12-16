@@ -45,6 +45,11 @@ def exercise(app, path, restart):
             return
         for index, lab in enumerate(LABS):
             assert page.active == index
+            if lab.key == "relay":
+                page.input.setText("How do I convert -05:00 to UTC?")
+                page.ask_tutor()
+                assert "add 5 hours" in page.reply.text() and "previous day" in page.reply.text()
+                assert page.attempt.hints[0] == 0
             for k, f in enumerate(lab.files):
                 page.picker.setCurrentIndex(k)
                 assert page.content.toPlainText() and f.digest == page.digest.text().replace("\n", "")
@@ -60,6 +65,8 @@ def exercise(app, path, restart):
                 page.next.click()
             assert page.attempt.submitted and page.attempt.best == 100
             assert page.feedback == [q.reason for q in lab.questions]
+            if lab.key == "bib":
+                assert "no date" in page.feedback[-1] and "If both events" in page.feedback[-1]
             page.advance.click()
         assert all(card.text() == "Review" for card in page.cards)
         page.cards[0].click()

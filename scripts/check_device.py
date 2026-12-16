@@ -1,5 +1,6 @@
 """Offline installation check using only temporary synthetic records."""
 import sys, tempfile, os, stat
+from struct import pack
 from pathlib import Path
 if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
@@ -12,7 +13,7 @@ from clueslate.core.database import Database
 from clueslate.acquisition.evidence import EvidenceStore
 from clueslate.ai.core import NAME
 from analysis.pipeline import AnalysisPipeline
-from clueslate.ui.workers import ReportWorker
+from clueslate.ui.workers import AnalysisWorker, ReportWorker
 
 app=QApplication([])
 from clueslate.ui.theme import apply_theme
@@ -82,9 +83,31 @@ with tempfile.TemporaryDirectory() as tmp:
     wait(worker)
     assert 'href="#fn-' in next(cfg.exports_dir.rglob("*.html")).read_text(encoding="utf8")
     print("PASS  case brief and linked HTML report")
-    win.close()
+    # The student runtime uses the built-in reader. Even an empty capture
+    # used to leave this worker running and prevent a normal window close.
+    capture = Path(tmp) / "empty.pcapng"
+    capture.write_bytes(
+        pack("<IIIHHqI", 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
+        + pack("<IIHHII", 1, 20, 1, 0, 65535, 20)
+    )
+    item = store.import_path(cid, capture)
+    assert item.verdict == "verified"
+    analysis = AnalysisWorker(db, store, cfg, cid, evidence_ids=[item.evidence_id], parent=win)
+    results = []
+    analysis.finished_run.connect(results.append)
+    analysis.failed.connect(errors.append)
+    analysis.start()
+    wait(analysis)
+    assert results and results[0]["errors"] == 0
+    findings = db.list_findings(cid, analyzers={"network_scan"})
+    assert len(findings) == 1 and findings[0]["category"] == "inventory"
+    assert not win.busy()
+    closed = win.close()
+    assert closed
+    print("PASS  empty PCAPNG analysis finished and the desktop closed normally")
     app.processEvents()
     db.close()
+    Path(item.stored_path).chmod(stat.S_IREAD | stat.S_IWRITE)
     Path(imported.stored_path).chmod(stat.S_IREAD|stat.S_IWRITE)
     Path(log_item.stored_path).chmod(stat.S_IREAD|stat.S_IWRITE)
     assert not errors,errors

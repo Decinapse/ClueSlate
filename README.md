@@ -2,7 +2,7 @@
 
 **Practice digital forensics with five fictional investigations.** Inspect the files, decide what happened and cite the record that supports your conclusion. An offline tutor offers hints along the way. A scored debrief explains what each record can establish and what remains unknown.
 
-**Student beta · v0.8.0-beta.1 · MIT · Windows x64 · No account, GPU or paid service required**
+**Student beta · v0.8.0-beta.2 · MIT · Windows x64 · No account, GPU or paid service required**
 
 ![ClueSlate practice screen with five cases, time estimates and progress](docs/practice.png)
 
@@ -10,7 +10,7 @@
 
 ## Start on Windows
 
-Download the Windows ZIP attached to the **v0.8.0-beta.1** pre-release from the repository’s **Releases** section. You can also use **Code → Download ZIP** to try the latest source.
+Download the Windows ZIP attached to the **v0.8.0-beta.2** pre-release from the repository’s **Releases** section. You can also use **Code → Download ZIP** to try the latest source.
 
 1. Choose **Extract All** and pick a writable folder. Open the extracted **ClueSlate** folder.
 2. Double-click **ClueSlate.bat**. First launch downloads about 93 MB from Python.org and the Python Package Index, checks each SHA-256 fingerprint and runs a temporary practice test. Leave the setup window open. The runtime stays in this folder.
@@ -77,13 +77,13 @@ Try `Transfer review E1 E2 job 52`, `Find duplicate files`, `Who sent the file?`
 ## Scope and privacy
 
 - This is a research and learning tool. Treat findings as leads and verify the originals. It has no independent forensic validation. Custody entries are local database records that a user with write access could alter.
-- The transfer assessment targets the [documented structured log formats](docs/Transfer-Review.md). It cannot reconstruct arbitrary transfers from a disk image. Memory checks use string heuristics. Packet analysis is limited to supported captures. Filenames alone do not establish content identity.
+- The transfer assessment targets the [documented structured log formats](docs/Transfer-Review.md). It cannot reconstruct arbitrary transfers from a disk image. Memory checks use string heuristics. The built-in PCAP and PCAPNG reader counts frames and summarizes IPv4 conversations. It reports a read error for a damaged block or a block larger than 16 MiB. Extra protocol details require Scapy. Filenames alone do not establish content identity.
 - Core works offline after installation. The transfer decision is deterministic. An optional [Qwen classifier](docs/Optional-Model.md) can interpret some incident questions. Its accuracy on synthetic questions measures routing only. A separately configured model server can receive case content.
 - Local data, chats and reports can contain sensitive information. Review [security and privacy](SECURITY.md) before importing evidence. Use synthetic data for public examples.
 
 ## Verification
 
-The beta passed 142 automated tests on Windows with Python 3.12 and on Linux with Python 3.12 and 3.13. Each run skipped one optional integration test requiring private samples. The Windows launcher also passed setup and the practice workflow with its own embedded runtime. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
+The automated checks cover all five investigations and the offline tutor. The workbench check imports a synthetic empty PCAPNG file and verifies that analysis finishes and the window closes. One optional integration test requires private samples. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
 
 ## Development
 

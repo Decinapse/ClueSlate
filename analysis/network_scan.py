@@ -1,14 +1,7 @@
-"""Network artifact analyzer.
+"""Offline network capture analysis.
 
-PCAP/PCAPNG support via two independent backends, used in order of richness:
-
-1. ``scapy`` — full session reconstruction, DNS resolution, TLS SNI/JA3-ish
-   fingerprints, HTTP host/user-agent extraction, conversation table.
-2. ``pcapng``/raw struct parsing — when scapy is absent, a minimal built-in
-   reader still extracts DNS queries and TCP conversations from link layers 1/101.
-
-Plus a live-connection snapshot mode (``net_connections`` option) that reads
-``Get-NetTCPConnection``-style data produced by the acquisition layer.
+Use Scapy when available for protocol details. The built-in PCAP and PCAPNG
+reader counts frames and summarizes supported IPv4 conversations.
 """
 
 from __future__ import annotations
@@ -16,8 +9,9 @@ from __future__ import annotations
 import re
 import struct
 from collections import defaultdict
+from itertools import islice
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, BinaryIO, NamedTuple, Optional
 
 from analysis.base import Analyzer, AnalyzerContext, Finding
 
@@ -48,10 +42,8 @@ def analyze_pcap_scapy(path: Path, ev_row: dict[str, Any],
     stats: dict[str, Any] = {"tcp_conversations": 0, "dns_queries": 0, "snis": 0}
 
     with PcapReader(str(path)) as pr:
-        for pkt in pr:
+        for pkt in islice(pr, max(0, max_packets)):
             n_packets += 1
-            if n_packets > max_packets:
-                break
             try:
                 if IP in pkt:
                     src, dst = pkt[IP].src, pkt[IP].dst
@@ -267,78 +259,154 @@ def _emit_from_structs(conversations, dns_queries, tls_snis, http_hosts,
 # pure-python fallback reader (pcap/pcapng, Ethernet + VLAN, no scapy)
 # ---------------------------------------------------------------------------
 
-def _read_pcap_minimal(path: Path, max_packets: int = 500_000):
-    """Yield (ts, linktype, raw_frame) from pcap or pcapng files, best effort."""
-    with open(path, "rb") as fh:
-        head = fh.read(24)
-        if len(head) < 24:
-            return
-        magic = head[:4]
-        if magic in (b"\xd4\xc3\xb2\xa1", b"\x4d\x3c\xb2\xa1"):  # pcap microsecond
-            endian = "<"
-            linktype = struct.unpack("<I", head[20:24])[0]
-        elif magic in (b"\xa1\xb2\xc3\xd4", b"\xa1\xb2\x3c\x4d"):
-            endian = ">"
-            linktype = struct.unpack(">I", head[20:24])[0]
-        elif magic == b"\x0a\x0d\x0d\x0a":  # pcapng
-            fh.seek(0)
-            while True:
-                bh = fh.read(8)
-                if len(bh) < 8:
-                    return
-                btype, blen = struct.unpack("<II", bh)
-                block = fh.read(blen - 8)
-                if btype == 0x0A0D0D0A:  # SHB
-                    linktype = struct.unpack("<H", block[4:6])[0]
-                elif btype == 0x00000006:  # IDB
-                    linktype = struct.unpack("<H", block[0:2])[0]
-                elif btype == 0x00000003:  # EPB
-                    ts_hi, ts_lo, caplen, _orig = struct.unpack("<IIII", block[8:24])
-                    frame = fh.read(caplen)
-                    ts = (ts_hi << 32 | ts_lo) / 1e6
-                    yield ts, linktype, frame
-                if btype == 0x0A0D0D0A:
-                    pass
-                fh.seek(btype and 0 or 0)  # keep reading blocks
-                if blen <= 12:
-                    continue
-                # rewind handled by loop; continue
-                if ftell_pos(fh, blen) is None:
-                    pass
-                if _block_end(blen):
-                    continue
-            return
+# Bound a single allocation, independently of the number of frames requested.
+_MAX_RECORD_BYTES = 16 * 1024 * 1024
+_SECTION = b"\x0a\x0d\x0d\x0a"
+_BYTE_ORDERS = {b"\x4d\x3c\x2b\x1a": "<", b"\x1a\x2b\x3c\x4d": ">"}
+
+
+def _read_exact(fh: BinaryIO, size: int) -> bytes:
+    data = fh.read(size)
+    if len(data) != size:
+        raise ValueError("Truncated capture record")
+    return data
+
+
+def _pcapng_blocks(fh: BinaryIO, magic: bytes):
+    """Consume each complete block once, including the repeated length."""
+    order = None
+    while magic:
+        if len(magic) != 4:
+            raise ValueError("Truncated PCAPNG block type")
+        raw_size = _read_exact(fh, 4)
+        # Only the section type is byte-order independent. Read the byte-order
+        # magic before trusting even the length of a new section.
+        prefix = b""
+        if magic == _SECTION:
+            prefix = _read_exact(fh, 4)
+            order = _BYTE_ORDERS.get(prefix)
+        if order is None:
+            raise ValueError("Invalid PCAPNG byte order")
+        size, = struct.unpack(order + "I", raw_size)
+        if size < (28 if prefix else 12) or size % 4:
+            raise ValueError("Invalid PCAPNG block size")
+        if size > _MAX_RECORD_BYTES:
+            raise ValueError("PCAPNG block exceeds the built-in reader's 16 MiB limit")
+        body = prefix + _read_exact(fh, size - 12 - len(prefix))
+        if _read_exact(fh, 4) != raw_size:
+            raise ValueError("PCAPNG block lengths disagree")
+        kind, = struct.unpack(order + "I", magic)
+        yield order, kind, body
+        magic = fh.read(4)
+
+
+class _Interface(NamedTuple):
+    linktype: int
+    snaplen: int
+    ticks_per_second: int
+    offset: int
+
+
+def _pcapng_interface(body: bytes, order: str) -> _Interface:
+    if len(body) < 8:
+        raise ValueError("Truncated PCAPNG interface")
+    linktype, snaplen = struct.unpack_from(order + "H2xI", body)
+    ticks, offset = 1_000_000, 0
+    pos = 8
+    while pos < len(body):
+        code, length = struct.unpack_from(order + "HH", body, pos)
+        pos += 4
+        if pos + length > len(body):
+            raise ValueError("Truncated PCAPNG interface option")
+        if code == 0:
+            break
+        if code == 9:  # if_tsresol
+            if length != 1:
+                raise ValueError("Invalid PCAPNG timestamp resolution")
+            value = body[pos]
+            ticks = (2 if value & 0x80 else 10) ** (value & 0x7f)
+        elif code == 14:  # if_tsoffset, in seconds
+            if length != 8:
+                raise ValueError("Invalid PCAPNG timestamp offset")
+            offset, = struct.unpack_from(order + "q", body, pos)
+        pos += (length + 3) & ~3
+    return _Interface(linktype, snaplen, ticks, offset)
+
+
+def _read_pcapng(fh: BinaryIO, magic: bytes, remaining: int):
+    interfaces = []
+    for order, kind, body in _pcapng_blocks(fh, magic):
+        if kind == 0x0A0D0D0A:
+            if struct.unpack_from(order + "H", body, 4)[0] != 1:
+                raise ValueError("Unsupported PCAPNG section version")
+            interfaces.clear()
+            continue
+        if kind == 1:
+            interfaces.append(_pcapng_interface(body, order))
+            continue
+        if kind in (6, 2):  # Enhanced or obsolete Packet Block
+            if len(body) < 20:
+                raise ValueError("Truncated PCAPNG packet header")
+            fmt = "IIIII" if kind == 6 else "H2xIIII"
+            index, hi, lo, captured, _ = struct.unpack_from(order + fmt, body)
+            if index >= len(interfaces):
+                raise ValueError("PCAPNG packet refers to an unknown interface")
+            if captured > len(body) - 20:
+                raise ValueError("Truncated PCAPNG packet data")
+            interface = interfaces[index]
+            ts = ((hi << 32) | lo) / interface.ticks_per_second + interface.offset
+            yield ts, interface.linktype, body[20:20 + captured]
+        elif kind == 3:  # Simple Packet Blocks omit timestamps and use interface 0.
+            if not interfaces or len(body) < 4:
+                raise ValueError("Invalid PCAPNG simple packet")
+            original, = struct.unpack_from(order + "I", body)
+            interface = interfaces[0]
+            captured = min(original, interface.snaplen or original)
+            if len(body) != 4 + ((captured + 3) & ~3):
+                raise ValueError("Invalid PCAPNG simple packet length")
+            yield None, interface.linktype, body[4:4 + captured]
         else:
+            continue
+        remaining -= 1
+        if remaining == 0:
             return
-        fh.seek(24)
-        count = 0
-        while count < max_packets:
-            hdr = fh.read(16)
-            if len(hdr) < 16:
+
+
+def _read_pcap_minimal(path: Path, max_packets: int = 500_000):
+    """Yield (timestamp or None, link type, unpadded bytes) in capture order."""
+    if max_packets <= 0:
+        return
+    with open(path, "rb") as fh:
+        magic = _read_exact(fh, 4)
+        if magic == _SECTION:
+            yield from _read_pcapng(fh, magic, max_packets)
+            return
+
+        formats = {
+            b"\xd4\xc3\xb2\xa1": ("<", 1_000_000),
+            b"\xa1\xb2\xc3\xd4": (">", 1_000_000),
+            b"\x4d\x3c\xb2\xa1": ("<", 1_000_000_000),
+            b"\xa1\xb2\x3c\x4d": (">", 1_000_000_000),
+        }
+        if magic not in formats:
+            raise ValueError("Unrecognized capture format")
+        order, ticks = formats[magic]
+        linktype, = struct.unpack_from(order + "I", _read_exact(fh, 20), 16)
+        for _ in range(max_packets):
+            header = fh.read(16)
+            if not header:
                 return
-            ts_s, ts_us, caplen, _w = struct.unpack(endian + "IIII", hdr)
-            frame = fh.read(caplen)
-            if len(frame) < caplen:
-                return
-            count += 1
-            yield ts_s + ts_us / 1e6, linktype, frame
-
-
-def ftell_pos(fh, blen):  # helper to keep the pcapng loop simple
-    try:
-        return fh.tell()
-    except OSError:
-        return None
-
-
-def _block_end(blen: int) -> bool:
-    return blen >= 12
+            if len(header) != 16:
+                raise ValueError("Truncated PCAP packet header")
+            seconds, fraction, size, _original = struct.unpack(order + "IIII", header)
+            if size > _MAX_RECORD_BYTES:
+                raise ValueError("PCAP packet exceeds the built-in reader's 16 MiB limit")
+            yield seconds + fraction / ticks, linktype, _read_exact(fh, size)
 
 
 def analyze_pcap_minimal(path: Path, ev_row: dict[str, Any],
                          max_packets: int = 500_000) -> tuple[list[Finding], dict[str, Any]]:
-    """Minimal fallback: DNS query names + TCP SYN conversations."""
-    dns_names: list[str] = []
+    """Summarize IPv4 TCP and UDP endpoints without optional dependencies."""
     convs: dict[tuple, int] = defaultdict(int)
     n = 0
     for ts, linktype, frame in _read_pcap_minimal(path, max_packets):
@@ -370,10 +438,6 @@ def analyze_pcap_minimal(path: Path, ev_row: dict[str, Any],
                 if proto in (6, 17) and off + ihl + 4 <= len(frame):
                     sp, dp = struct.unpack("!HH", frame[off + ihl:off + ihl + 4])
                     convs[tuple(sorted(((src, sp), (dst, dp))))] += 1
-                if proto == 17:
-                    # crude DNS detection: port 53 both ways
-                    if 53 in (struct.unpack("!HH", frame[off + ihl:off + ihl + 4])):
-                        pass  # name parsing skipped in minimal mode
     findings: list[Finding] = []
     evidence_id = ev_row.get("id")
     fid = f"net:{evidence_id}:{path.name}"
@@ -408,7 +472,7 @@ def analyze_pcap_minimal(path: Path, ev_row: dict[str, Any],
 class NetworkScan(Analyzer):
     name = "network_scan"
     display_name = "Network Artifacts"
-    description = "PCAP/PCAPNG sessions, DNS, TLS SNI, HTTP UAs"
+    description = "PCAP/PCAPNG frames and IPv4 conversations. Protocol details require Scapy."
 
     def applicable(self, ev: dict[str, Any]) -> bool:
         label = (ev.get("label") or "").lower()
