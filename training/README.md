@@ -1,6 +1,8 @@
 # Reproduce the training run
 
-Use a working copy of the app with its CPU model installed. Run these commands from the ClueSlateAI folder with the same Python environment as the model. The final fit replaces clueslate/ai/qwen_case.npz in that working copy. The training scripts never read a case database.
+Use a separate checkout with the [optional CPU model](../docs/Optional-Model.md) installed. Run these commands from the ClueSlate repository root, where `main.py` lives. Use the same Python environment as the model. On Windows, replace `python` below with `.\.venv\Scripts\python.exe` if the environment is inactive.
+
+The fit step replaces the tracked file `clueslate/ai/qwen_case.npz` in this checkout. Keep a clean copy if you want to compare results. The scripts use the synthetic examples in this directory and never read a case database.
 
     python training/extract.py
     python training/fit.py

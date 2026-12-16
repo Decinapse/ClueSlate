@@ -1,23 +1,24 @@
 # ClueSlate
 
-**Practice digital forensics with five fictional investigations.** Inspect the files, decide what happened and cite the record that supports your conclusion. An offline tutor offers hints along the way. A scored debrief explains what each record can establish and what remains unknown.
+A concert venue sent fans to the wrong entrance. You have two poster drafts, a copy of the venue display and a log from a shared account. **Which file was shown? Can the log tell you who put it there?**
 
-**Student beta · v0.8.0-beta.2 · MIT · Windows x64 · No account, GPU or paid service required**
+ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, review how your answers and citations were scored.
+
+**Student beta 3** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
+
+[Get the Windows ZIP](https://github.com/ethanbickhart2-cyber/ClueSlate/releases) · [First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
 
 ![ClueSlate practice screen with five cases, time estimates and progress](docs/practice.png)
 
-[First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
-
 ## Start on Windows
 
-Download the Windows ZIP attached to the **v0.8.0-beta.2** pre-release from the repository’s **Releases** section. You can also use **Code → Download ZIP** to try the latest source.
+1. From [Releases](https://github.com/ethanbickhart2-cyber/ClueSlate/releases), find **v0.8.0-beta.3** and download **ClueSlate-0.8.0-beta3-windows.zip**. If the attachment is pending, **Code → Download ZIP** gives you the current source.
+2. Choose **Extract All** into a new, writable folder. Open the extracted folder that contains **ClueSlate.bat**. Keep older copies separate to preserve their notes and scores.
+3. Double-click **ClueSlate.bat**. The unsigned launcher downloads about 93 MB from Python.org and the Python Package Index, verifies the SHA-256 hashes and tests the practice screens. Keep the setup window open. The runtime stays in this folder. You do not need to install Python first.
+4. In **Practice**, start **The wrong door**. Compare the display with each design using **Compare files**. Try adding a space to a temporary copy and watch the fingerprint change.
+5. Choose an answer and a source for each question. Try **Hint** or ask “What is a hash?” After the fourth question, select **Submit case**. Use **View** to reopen any record in the debrief.
 
-1. Choose **Extract All** and pick a writable folder. Open the extracted **ClueSlate** folder.
-2. Double-click **ClueSlate.bat**. First launch downloads about 93 MB from Python.org and the Python Package Index, checks each SHA-256 fingerprint and runs a temporary practice test. Leave the setup window open. The runtime stays in this folder.
-3. Start **The wrong door**. Choose a file under Evidence. Try **Compare files**, including the extra-space experiment. Select both an answer and a source to move on.
-4. Ask “What is a hash?” or use **Hint**. Submit the fourth answer to review your score. Choose **View** to reopen the record behind each answer.
-
-Use the same launcher next time. Practice works offline after setup. To troubleshoot, retry setup on a working connection or run **Check-ClueSlate.bat** after installation. This beta uses an unsigned script launcher. No system Python installation is needed for the student path.
+Use the same launcher next time. Practice works offline after setup. If setup fails, check your connection and retry. After installation, **Check-ClueSlate.bat** tests the labs and workbench with temporary samples. See [troubleshooting](docs/Setup-Help.md) for details.
 
 ## Practice investigations
 
@@ -29,7 +30,7 @@ Use the same launcher next time. Practice works offline after setup. To troubles
 | Static on air | Assess a scanner alert against a calibration reference | 12 min |
 | The missing encore | Reconcile conflicting queue, gateway and receipt records | 15 min |
 
-Each of four questions awards 15 points for the conclusion and 10 for the designated source. The two hints per question are free. Each retry replaces the previous answers and keeps your notes, attempt count and best score. **Export exhibits** saves fictional files for independent inspection.
+Each case has four questions. Each question awards 15 points for the conclusion and 10 for the designated source. The two hints per question are free. Each retry replaces the previous answers and keeps your notes, attempt count and best score. **Export exhibits** saves fictional files for independent inspection.
 
 The [tutor](clueslate/lab/tutor.py) uses a small local text classifier to match questions to written explanations and case-specific hints. It has a limited vocabulary. It cannot generate arbitrary responses or grade essays. The answer key is included in the [case definitions](clueslate/lab/cases.py). Use it for self-study. This beta has yet to be evaluated with students.
 
@@ -37,7 +38,7 @@ Progress is shared by anyone using the same data folder. By default it lives in 
 
 ## Help test the beta
 
-Try the first case without a walkthrough. Then tell us where you got stuck, which hint helped and whether you chose to try another case. Open a **Student feedback** issue with the fictional case name and question number. Keep personal details, real evidence and screenshots of private files out of public issues.
+Try the first case without a walkthrough. Then tell us where you got stuck, which hint helped and whether you chose to try another case. Open a [Student feedback issue](https://github.com/ethanbickhart2-cyber/ClueSlate/issues/new?template=student-feedback.md) with the fictional case name and question number. Keep personal details, real evidence and screenshots of private files out of public issues.
 
 ## Optional workbench
 
@@ -83,7 +84,7 @@ Try `Transfer review E1 E2 job 52`, `Find duplicate files`, `Who sent the file?`
 
 ## Verification
 
-The automated checks cover all five investigations and the offline tutor. The workbench check imports a synthetic empty PCAPNG file and verifies that analysis finishes and the window closes. One optional integration test requires private samples. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
+The automated checks cover all five investigations and the offline tutor. The [GitHub Actions workflow](.github/workflows/checks.yml) tests Python 3.12 and 3.13 on Windows and Linux. The Windows 3.12 job also runs the student installer from a clean checkout. The workbench check imports a synthetic empty PCAPNG file and verifies that analysis finishes and the window closes. One optional integration test requires private samples. These checks cover software behavior. Learning outcomes and forensic accuracy still need independent evaluation.
 
 ## Development
 
@@ -100,4 +101,4 @@ py -3.12 -m venv .venv
 
 On Linux, create the environment with `python3.12 -m venv .venv`, use `.venv/bin/python` and set `QT_QPA_PLATFORM=offscreen` for headless checks. The public suite generates synthetic evidence. One optional integration test skips without private EVTX and Registry samples. Those files are deliberately excluded.
 
-[Release notes](RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Training notes](training/README.md) · [MIT license](LICENSE)
+[Release notes](RELEASE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Training notes](training/README.md) · [MIT license](LICENSE)

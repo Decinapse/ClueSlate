@@ -50,3 +50,9 @@ training/*.npz
 .vscode/
 .student-runtime/
 .clueslate-python.zip
+
+# Local classifier training outputs
+/prompts.npz
+/development.npz
+/heldout.npz
+/baseline.json

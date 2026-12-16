@@ -1,6 +1,6 @@
 # Incident Review
 
-These examples describe the earlier Night Run lab. For the included fictional case use [the demo guide](../README.md).
+These examples use an earlier lab called Night Run. Its files are outside this release. To generate a new fictional case, follow the [two-folder demo](../README.md#try-a-two-folder-case).
 
 ## Test with Night Run
 

@@ -1,6 +1,6 @@
 # Document Review
 
-These examples describe the earlier Night Run lab. For the included fictional case use [the demo guide](../README.md).
+These examples use an earlier lab called Night Run. Its files are outside this release. To generate a new fictional case, follow the [two-folder demo](../README.md#try-a-two-folder-case).
 
 ## Try it
 
@@ -21,4 +21,4 @@ Excerpts and questions are saved in the local case chat. New Core exchanges are 
 
 ## Checks
 
-Run python -m pytest -q with pytest available, python scripts/check_device.py and python scripts/evaluate_core.py. Windows setup includes the device check. The Night Run package's Check-Lab.bat can still run against this version.
+After setup on Windows, run `Check-ClueSlate.bat` to test the practice labs and workbench with temporary samples. For the full public test suite and routing checks, follow the [development instructions](../README.md#development).

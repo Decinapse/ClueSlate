@@ -26,3 +26,5 @@ for label,qs in cases.items():
         else:
             print(label,route(q),predict(q),q)
 print(f"{good}/{total} routed as intended")
+if good != total:
+    raise SystemExit(1)

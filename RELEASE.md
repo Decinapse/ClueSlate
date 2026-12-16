@@ -1,25 +1,23 @@
-# ClueSlate 0.8.0 Beta 2 — Student forensics lab
+# ClueSlate 0.8.0 Beta 3 — Digital forensics practice lab
 
-Investigate five fictional cases, from a misplaced concert poster to conflicting records at a live show. Inspect 24 exhibits, answer 20 questions and earn points for both your conclusion and the evidence you cite.
+Which poster appeared on the venue screen, and can a shared login tell you who put it there? In ClueSlate, you earn points for both your conclusion and the evidence you cite.
 
-## Get started
+## Start on Windows x64
 
-Download **ClueSlate-0.8.0-beta2-windows.zip**, choose **Extract All**, open **ClueSlate** and double-click **ClueSlate.bat** on 64-bit Windows. The unsigned launcher downloads and verifies about 93 MB on first use. Practice then works offline. Start with **The wrong door**.
+1. Download **ClueSlate-0.8.0-beta3-windows.zip** under Assets. Choose **Extract All** into a new folder.
+2. Open **ClueSlate** and double-click **ClueSlate.bat**. Keep the setup window open. The unsigned launcher downloads and verifies about 93 MB on first use.
+3. Start **The wrong door**. Allow about five minutes. Practice works offline after setup.
 
-## Fixed in Beta 2
+## Inside the beta
 
-- The built-in PCAPNG reader finishes on empty captures and reports damaged blocks. It reads one block at a time, with a 16 MiB limit per block.
-- In *The extra column*, the debrief now explains why a missing date matters when comparing two timestamps.
-- The offline tutor shows both UTC offset directions, including a change of date. It also recognizes more questions about citations, scoring and uncertainty.
+- Five fictional investigations, 24 exhibits and 20 scored questions.
+- Compare file hashes, reconstruct events across time zones and decide what conflicting records can establish.
+- Ask the offline tutor for hints, revisit a cited record and retry while keeping your notes and best score.
 
-## What to try
+Beta 3 refreshes the walkthroughs and screenshots, adds a Windows first-launch check to CI and makes missed routing checks fail the build. It includes the Beta 2 fixes for empty PCAPNG files and UTC guidance.
 
-- Compare file fingerprints and change one byte on a temporary copy.
-- Ask the offline tutor about a concept or request two free hints per question.
-- Reopen the source behind each answer in the scored debrief. Retry while keeping your notes and best score.
+## Feedback and limits
 
-## Limits and feedback
+The tutor matches questions to prepared lessons. The answer key is public. This self-study beta has no independent validation for real investigations or learning outcomes. Progress stays in the local data folder. Keep earlier installs separate.
 
-The tutor matches questions to written lessons. Scores use a fixed answer key. The beta is for self-study and has no independent validation for real investigations or learning outcomes. Progress is local to the data folder. Keep older installations separate.
-
-Open a **Student feedback** issue to tell us where you got stuck and whether you started a second case. Use fictional examples only.
+[Share feedback](https://github.com/ethanbickhart2-cyber/ClueSlate/issues/new?template=student-feedback.md) with the case name, question number and the point where you got stuck. Use fictional data only.

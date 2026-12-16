@@ -1,6 +1,6 @@
 """Windows EVTX event log analyzer.
 
-Parses .evtx files with the Rust-backed ``evtx`` crate (python-evtx 0.17) and
+Parses .evtx files with the Rust-backed ``evtx`` package and
 applies a forensic rule table over the System/Security/Sysmon event families.
 Records are read as XML through ``PyEvtxParser.records()`` (dicts with an
 ``event_record_id``, ``timestamp`` and ``data`` XML string), parsed with
@@ -81,8 +81,6 @@ RULES: dict[int, dict[str, Any]] = {
                ts_field="TimeCreated", per_record=True),
     4608: dict(sev="low", cat="system", title="Windows started",
                desc="Windows startup recorded.", ts_field="TimeCreated", per_record=True),
-    4621: dict(sev="low", cat="system", title="Administrator共享? ",
-               desc="", ts_field="TimeCreated", per_record=True),
     # -- Sysmon -----------------------------------------------------------
     1: dict(sev="low", cat="process", title="Process created (Sysmon): {image}",
             desc="{image} ({pid}) by {user}: {cmdline}",
@@ -108,8 +106,6 @@ RULES: dict[int, dict[str, Any]] = {
                desc="{object_name} modified by {handle_id}.",
                ts_field="TimeCreated", per_record=True),
 }
-# drop the accidental placeholder entry
-RULES.pop(4621, None)
 
 SUSPICIOUS_PROCESS_NAMES = {
     "powershell", "pwsh", "wscript", "cscript", "mshta", "rundll32", "regsvr32",

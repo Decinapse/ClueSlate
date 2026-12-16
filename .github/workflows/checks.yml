@@ -1,5 +1,9 @@
 name: Desktop checks
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -15,10 +19,10 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -31,3 +35,10 @@ jobs:
       - run: python scripts/check_device.py
       - run: python scripts/check_lab.py
       - run: python scripts/evaluate_core.py
+      - name: Test first launch with the embedded Windows runtime
+        if: runner.os == 'Windows' && matrix.python == '3.12'
+        shell: cmd
+        run: |
+          call ClueSlate.bat --check-only || exit /b 1
+          if not exist ".student-runtime\ready-080" exit /b 1
+          ".student-runtime\python.exe" scripts\check_device.py || exit /b 1
