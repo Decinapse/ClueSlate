@@ -315,28 +315,61 @@ class PracticePage(QWidget):
 
     def timeline(self):
         dlg, layout = self.window("Evidence timeline")
-        layout.addWidget(label("Select two dated events to measure elapsed time. Undated records and schedules stay separate. Double-click a row to open its source.", wrap=True))
-        table = QListWidget()
-        table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         rows = events(self.lab)
+        dated = sum(stamp is not None for stamp, _, _ in rows)
+        guide = ("Click two dated rows to compare them. Click again to deselect. "
+                 "Double-click a row to read its exhibit." if dated >= 2 else
+                 "Fewer than two events have a usable date, time and time zone. "
+                 "Open an exhibit to check what its clock actually records.")
+        layout.addWidget(label(guide, wrap=True))
+        table = QListWidget()
+        table.setAccessibleName("Evidence events")
+        table.setSelectionMode(QAbstractItemView.MultiSelection)
         for stamp, ref, text in rows:
             date = stamp.strftime("%b %d %Y  %H:%M:%S UTC") if stamp else "Unplaced"
             table.addItem(f"{date}     [{ref}]   {text}")
         layout.addWidget(table)
-        status = label("Ctrl-click a second row to compare.", 14, MINT, True, True)
+        status = label("", 14, MINT, True, True)
         layout.addWidget(status)
 
+        def inspect(item):
+            ref = rows[table.row(item)][1]
+            self.view_source(self.lab.files[LETTERS.index(ref)])
+
+        actions = row(layout)
+        read = button("Open exhibit", lambda: inspect(table.selectedItems()[0]))
+        clear = button("Clear selection", table.clearSelection)
+        actions.addWidget(read)
+        actions.addWidget(clear)
+        actions.addStretch()
+        actions.addWidget(button("Done", dlg.accept, True))
+
         def measure():
-            selected = [rows[idx.row()][0] for idx in table.selectedIndexes()]
-            if len(selected) == 2 and all(selected):
-                delta = abs((selected[1]-selected[0]).total_seconds())
-                status.setText(f"Elapsed time   {delta:,.0f} seconds")
+            selected = sorted(idx.row() for idx in table.selectedIndexes())
+            read.setEnabled(len(selected) == 1)
+            clear.setEnabled(bool(selected))
+            if not rows:
+                message = "No time entries found in these exhibits."
+            elif not selected:
+                message = f"{dated} dated events   /   {len(rows)-dated} unplaced"
+            elif len(selected) > 2:
+                message = "Select only two events. Clear the selection to start again."
+            elif any(rows[i][0] is None for i in selected):
+                message = "Unplaced events lack a usable date, time or time zone. Elapsed time is unknown."
+            elif len(selected) == 1:
+                message = "Select another dated event." if dated >= 2 else "No second dated event."
             else:
-                status.setText("Choose two records with dates and offsets. Use Ctrl-click.")
+                start, end = (rows[i] for i in selected)
+                seconds = int((end[0] - start[0]).total_seconds())
+                hours, rest = divmod(seconds, 3600)
+                minutes, secs = divmod(rest, 60)
+                message = (f"[{start[1]}] to [{end[1]}]   /   {seconds:,} seconds"
+                           f"   /   {hours:02d}h {minutes:02d}m {secs:02d}s")
+            status.setText(message)
 
         table.itemSelectionChanged.connect(measure)
-        table.itemDoubleClicked.connect(lambda item: self.view_source(self.lab.files[LETTERS.index(rows[table.row(item)][1])]))
-        layout.addWidget(button("Done", dlg.accept))
+        table.itemDoubleClicked.connect(inspect)
+        measure()
         dlg.exec()
         dlg.deleteLater()
 
