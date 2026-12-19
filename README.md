@@ -1,5 +1,13 @@
 # ClueSlate
 
+**Beta 6 local preview** ? [Browser investigation](docs/preview/index.html) ? [60-second tour](docs/preview/tour.mp4) ? [Create a case](docs/Creating-Cases.md) ? [Roadmap](ROADMAP.md)
+
+Open the HTML file locally in a browser. To run the desktop preview on Windows, extract this package into a fresh folder and open ClueSlate.bat. The launcher remains unsigned. First setup downloads around 93 MB. Keep Windows protections enabled.
+
+Submit any practice case to unlock **Courtroom Mode**. Respond to the challenge with a claim, an exhibit and a written argument. Submit testimony before changing questions. Review your reasoning against a prepared explanation. Written reasoning is self-reviewed. Original scores stay fixed.
+
+The public download below is the previous release.
+
 A concert venue sent fans to the wrong entrance. You have two poster drafts, a copy of the venue display and a log from a shared account. **Which file was shown? Can the log tell you who put it there?**
 
 ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, compare your conclusion with a plausible alternative and see which evidence rules it out or leaves it unproven.

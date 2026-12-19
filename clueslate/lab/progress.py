@@ -1,5 +1,5 @@
 """Practice attempts live in the active database, separate from real case data."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from clueslate.core.database import utcnow
 
@@ -13,6 +13,11 @@ class Attempt:
     best: int = -1
     tries: int = 0
     notes: str = ""
+    confidence: list = field(default_factory=lambda: [""]*4)
+    bookmarks: list = field(default_factory=list)
+    hypotheses: dict = field(default_factory=dict)
+    defenses: dict = field(default_factory=dict)
+    guided: bool = True
 
     @classmethod
     def new(cls, lab):
@@ -36,22 +41,29 @@ class Attempt:
     def retry(self, lab):
         result = Attempt.new(lab)
         result.best, result.tries, result.notes = self.best, self.tries, self.notes
+        result.bookmarks = self.bookmarks.copy()
+        result.hypotheses = self.hypotheses.copy()
+        result.guided = False
         return result
 
 
 def ensure(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS practice_v2(
+        lab TEXT PRIMARY KEY, state TEXT NOT NULL, updated TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS practice_v1(
         lab TEXT PRIMARY KEY, state TEXT NOT NULL, updated TEXT NOT NULL)""")
 
 
 def load(db, lab):
     ensure(db)
-    row = db.query_one("SELECT state FROM practice_v1 WHERE lab=?", (lab.key,))
+    row = db.query_one("SELECT state FROM practice_v2 WHERE lab=?", (lab.key,))
+    if not row:
+        row = db.query_one("SELECT state FROM practice_v1 WHERE lab=?", (lab.key,))
     return Attempt(**json.loads(row["state"])) if row else Attempt.new(lab)
 
 
 def save(db, lab, attempt):
     ensure(db)
-    db.execute("""INSERT INTO practice_v1(lab,state,updated) VALUES(?,?,?)
+    db.execute("""INSERT INTO practice_v2(lab,state,updated) VALUES(?,?,?)
         ON CONFLICT(lab) DO UPDATE SET state=excluded.state,updated=excluded.updated""",
         (lab.key, json.dumps(vars(attempt)), utcnow()))

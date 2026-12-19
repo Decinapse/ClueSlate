@@ -7,12 +7,14 @@ import math
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox, QListWidget, QAbstractItemView,
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy,
     QVBoxLayout, QWidget,
 )
 from clueslate.lab.cases import LABS
 from clueslate.lab.progress import load, save
+from clueslate.lab.training import LEADS, events, challenge, ruling, report
 from clueslate.lab.tutor import teach
 from clueslate.ui.icons import icon
 
@@ -190,6 +192,12 @@ class PracticePage(QWidget):
             stripe.setFixedHeight(4)
             stripe.setStyleSheet(f"background:{MINT if s.tries else '#26394b'};border-radius:2px;")
             meter.addWidget(stripe)
+        tools = row(outer)
+        self.track = QCheckBox("Guided path  /  Unlock each case by finishing the previous one")
+        self.track.setChecked(getattr(self, "guided_path", False))
+        tools.addWidget(self.track)
+        tools.addStretch()
+        tools.addWidget(button("Classroom", self.classroom))
         self.cards = []
         for i, (lab, s) in enumerate(zip(LABS, states)):
             line = panel(outer, True, i == next_index, 15)
@@ -222,11 +230,25 @@ class PracticePage(QWidget):
             line.addWidget(action)
             self.cards.append(action)
         outer.addWidget(label("Choose any case. Hints are free, and progress stays on this computer. Use the workspace for your own files.", 12, MUTED, wrap=True))
+        def unlock(enabled):
+            self.guided_path = enabled
+            for i, card in enumerate(self.cards):
+                card.setEnabled(not enabled or all(s.tries for s in states[:i]) or bool(states[i].tries))
+        self.track.toggled.connect(unlock)
+        unlock(self.track.isChecked())
         outer.addStretch(1)
+
+    def classroom(self):
+        from clueslate.ui.pages.classroom import Classroom
+        dialog = Classroom(self)
+        if dialog.exec():
+            self.assignment = dialog.assignment
+            self.open_lab(LABS.index(self.assignment) if self.assignment in LABS else len(LABS))
+        dialog.deleteLater()
 
     def open_lab(self, index):
         self.active = index
-        self.lab = LABS[index]
+        self.lab = self.assignment if index == len(LABS) else LABS[index]
         self.attempt = load(self.page_db, self.lab)
         self.exhibit = 0
         if self.attempt.submitted:
@@ -242,16 +264,198 @@ class PracticePage(QWidget):
         head = row(outer)
         self.back = button("All cases", self.home)
         head.addWidget(self.back)
-        head.addWidget(label(f"CASE {self.active+1:02d}    /    {self.lab.level.upper()}", 11, ACCENTS[self.active], True))
+        head.addWidget(label(f"CASE {self.active+1:02d}    /    {self.lab.level.upper()}", 11, ACCENTS[self.active % len(ACCENTS)], True))
         head.addStretch()
         head.addWidget(label("Practice data   •   Saved locally", 12, MUTED))
+        head.addWidget(button("Timeline", self.timeline))
+        head.addWidget(button("Notebook", self.notebook))
         head.addWidget(button("Export exhibits", self.export))
         outer.addWidget(label(self.lab.name, 25, bold=True))
         outer.addWidget(label(self.lab.brief, 14, "#c0d3e7", wrap=True))
 
+    def window(self, title):
+        dlg = QDialog(self)
+        dlg.setWindowTitle(title)
+        dlg.resize(780, 580)
+        layout = QVBoxLayout(dlg)
+        layout.setContentsMargins(22, 20, 22, 20)
+        layout.setSpacing(12)
+        layout.addWidget(label(title, 21, MINT, True))
+        return dlg, layout
+
+    def timeline(self):
+        dlg, layout = self.window("Evidence timeline")
+        layout.addWidget(label("Select two dated events to measure elapsed time. Undated records and schedules stay separate. Double-click a row to open its source.", wrap=True))
+        table = QListWidget()
+        table.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        rows = events(self.lab)
+        for stamp, ref, text in rows:
+            date = stamp.strftime("%b %d %Y  %H:%M:%S UTC") if stamp else "Unplaced"
+            table.addItem(f"{date}     [{ref}]   {text}")
+        layout.addWidget(table)
+        status = label("Ctrl-click a second row to compare.", 14, MINT, True, True)
+        layout.addWidget(status)
+
+        def measure():
+            selected = [rows[idx.row()][0] for idx in table.selectedIndexes()]
+            if len(selected) == 2 and all(selected):
+                delta = abs((selected[1]-selected[0]).total_seconds())
+                status.setText(f"Elapsed time   {delta:,.0f} seconds")
+            else:
+                status.setText("Choose two records with dates and offsets. Use Ctrl-click.")
+
+        table.itemSelectionChanged.connect(measure)
+        table.itemDoubleClicked.connect(lambda item: self.view_source(self.lab.files[LETTERS.index(rows[table.row(item)][1])]))
+        layout.addWidget(button("Done", dlg.accept))
+        dlg.exec()
+        dlg.deleteLater()
+
+    def notebook(self):
+        dlg, layout = self.window("Investigation notebook")
+        layout.addWidget(label("Bookmark exhibits and write a hypothesis for each one. Your notebook stays with this case across retries.", wrap=True))
+        pick = QComboBox()
+        layout.addWidget(pick)
+        star = QCheckBox("Bookmark this exhibit")
+        layout.addWidget(star)
+        editor = QPlainTextEdit()
+        editor.setPlaceholderText("What might this explain? What would disprove it?")
+        layout.addWidget(editor)
+        a = self.attempt
+
+        def title(i):
+            return ("*  " if LETTERS[i] in a.bookmarks else "") + names(self.lab)[i]
+
+        def select(i):
+            star.setChecked(LETTERS[i] in a.bookmarks)
+            editor.blockSignals(True)
+            editor.setPlainText(a.hypotheses.get(LETTERS[i], ""))
+            editor.blockSignals(False)
+
+        def record():
+            i = pick.currentIndex()
+            ref = LETTERS[i]
+            a.hypotheses[ref] = editor.toPlainText()
+            if star.isChecked() and ref not in a.bookmarks:
+                a.bookmarks.append(ref)
+            elif not star.isChecked() and ref in a.bookmarks:
+                a.bookmarks.remove(ref)
+            pick.setItemText(i, title(i))
+            self.persist()
+
+        pick.addItems([title(i) for i in range(len(self.lab.files))])
+        pick.setCurrentIndex(self.exhibit)
+        select(self.exhibit)
+        pick.currentIndexChanged.connect(select)
+        star.clicked.connect(record)
+        editor.textChanged.connect(record)
+        actions = row(layout)
+        actions.addWidget(button("Read exhibit", lambda: self.view_source(self.lab.files[pick.currentIndex()])))
+        actions.addWidget(button("Done", dlg.accept, True))
+        dlg.exec()
+        if not a.submitted:
+            self.picker.setCurrentIndex(pick.currentIndex())
+        dlg.deleteLater()
+
+    def court(self):
+        dlg, layout = self.window("Courtroom Mode")
+        a = self.attempt
+        layout.addWidget(label("Practice cross-examination. The original score stays fixed. Only the claim and citation are checked automatically. Review your written argument against the explanation.", 13, MUTED, wrap=True))
+        pick = QComboBox()
+        pick.addItems([f"Question {i+1}" for i in range(4)])
+        layout.addWidget(pick)
+        prompt = label("", 14, bold=True, wrap=True)
+        layout.addWidget(prompt)
+        testimony = label("", 14, "#ffc489", wrap=True)
+        layout.addWidget(testimony)
+        claim = QComboBox()
+        claim.setAccessibleName("Final claim")
+        layout.addWidget(claim)
+        line = row(layout)
+        source = QComboBox()
+        source.addItems(names(self.lab))
+        line.addWidget(source, 1)
+        line.addWidget(button("Inspect record", lambda: self.view_source(self.lab.files[source.currentIndex()])))
+        argument = QPlainTextEdit()
+        argument.setPlaceholderText("Explain what this record proves and why the competing claim falls short.")
+        layout.addWidget(argument)
+        verdict = label("", 13, MINT, wrap=True)
+        layout.addWidget(verdict)
+
+        def present(i):
+            q = self.lab.questions[i]
+            prompt.setText(q.prompt)
+            testimony.setText(challenge(q, a.answers[i]))
+            saved = a.defenses.get(str(i))
+            choice, ref, text = saved or (*a.answers[i], "")
+            claim.clear()
+            claim.addItems(q.choices)
+            claim.setCurrentIndex(choice)
+            source.setCurrentIndex(LETTERS.index(ref))
+            argument.setPlainText(text)
+            verdict.setText(ruling(q, a.answers[i], saved) if saved else "")
+
+        def defend():
+            i = pick.currentIndex()
+            text = argument.toPlainText().strip()
+            if len(text) > 3000:
+                verdict.setText("Keep testimony under 3,001 characters.")
+                return
+            if not text:
+                verdict.setText("Write your reasoning before submitting testimony.")
+                return
+            defense = [claim.currentIndex(), LETTERS[source.currentIndex()], text]
+            a.defenses[str(i)] = defense
+            self.persist()
+            verdict.setText(ruling(self.lab.questions[i], a.answers[i], defense))
+
+        pick.currentIndexChanged.connect(present)
+        present(0)
+        actions = row(layout)
+        actions.addWidget(button("Submit testimony", defend, True))
+        actions.addWidget(button("Next challenge", lambda: pick.setCurrentIndex((pick.currentIndex()+1)%4)))
+        actions.addStretch()
+        actions.addWidget(button("Done", dlg.accept))
+        dlg.exec()
+        dlg.deleteLater()
+
+    def performance(self):
+        dlg, layout = self.window("Performance report")
+        content = QPlainTextEdit(report(self.lab, self.attempt))
+        content.setReadOnly(True)
+        layout.addWidget(content)
+
+        def export_report():
+            path, _ = QFileDialog.getSaveFileName(dlg, "Save report including testimony", self.lab.key+"-report.txt", "Text (*.txt)")
+            if path:
+                try:
+                    Path(path).write_text(content.toPlainText(), encoding="utf8")
+                except OSError as exc:
+                    QMessageBox.warning(dlg, "Save failed", str(exc))
+
+        layout.addWidget(button("Save report with testimony", export_report))
+        layout.addWidget(button("Done", dlg.accept, True))
+        dlg.exec()
+        dlg.deleteLater()
+
+    def rate(self, i):
+        self.attempt.confidence[self.attempt.current] = ["", "Low", "Medium", "High"][i]
+        self.persist()
+
+    def toggle_guide(self):
+        self.attempt.guided = not self.attempt.guided
+        self.persist()
+        self.show_question()
+
+
     def lesson(self):
         outer = self.canvas()
         self.heading(outer)
+        if self.active == 0:
+            guide = row(outer)
+            self.guide = label("", 13, MINT, wrap=True)
+            guide.addWidget(self.guide, 1)
+            self.guide_toggle = button("Hide guide", self.toggle_guide)
+            guide.addWidget(self.guide_toggle)
         split = row(outer, 14)
         split.setAlignment(Qt.AlignTop)
         left = panel(split)
@@ -294,6 +498,8 @@ class PracticePage(QWidget):
         self.note.setMaximumHeight(125)
         self.note.textChanged.connect(self.notes_changed)
         left.addWidget(self.note, 1)
+        if self.lab.key in LEADS:
+            left.addWidget(label("Unverified tip   /   " + LEADS[self.lab.key][0], 13, "#ffc489", wrap=True))
         self.inspect(self.exhibit)
         self.step = label("", 12, MINT, True)
         right.addWidget(self.step)
@@ -313,6 +519,11 @@ class PracticePage(QWidget):
         self.citation.setAccessibleName("Cite one source")
         self.citation.addItems(["Select a source"] + names(self.lab))
         self.citation.currentIndexChanged.connect(self.cite)
+        self.confidence = QComboBox()
+        self.confidence.setAccessibleName("Confidence before submission")
+        self.confidence.addItems(["Confidence (optional)", "Low confidence", "Medium confidence", "High confidence"])
+        self.confidence.currentIndexChanged.connect(self.rate)
+        right.addWidget(self.confidence)
         right.addWidget(self.citation)
         nav = row(right)
         self.prev = button("Previous", lambda: self.move(-1))
@@ -366,6 +577,16 @@ class PracticePage(QWidget):
         q = self.lab.questions[i]
         choice, ref = self.attempt.answers[i]
         self.step.setText(f"QUESTION {i+1} OF 4     /     15 pts answer  +  10 pts evidence")
+        self.confidence.blockSignals(True)
+        self.confidence.setCurrentIndex(["", "Low", "Medium", "High"].index(self.attempt.confidence[i]))
+        self.confidence.blockSignals(False)
+        if self.active == 0:
+            steps = ("Open the evidence menu. Find the approved copy, read its first line, choose a conclusion and cite the file.",
+                     "Open Compare files. Compare the screen against each design. Cite the matching design.",
+                     "Separate the bytes you observed from the story of how they got there. Record a hypothesis in Notebook.",
+                     "Check the console log for individual sign-ins. Rate your confidence, submit, then try Courtroom Mode.")
+            self.guide.setText(f"Step {i+1} of 4   /   {steps[i]}" if self.attempt.guided else "")
+            self.guide_toggle.setText("Hide guide" if self.attempt.guided else "Show guide")
         self.prompt.setText(q.prompt)
         for j, option in enumerate(self.options):
             option.setText(f"{j+1}    {q.choices[j]}")
@@ -378,7 +599,7 @@ class PracticePage(QWidget):
         self.next.setText("Submit case" if i == 3 else "Next question")
         used = self.attempt.hints[i]
         self.reply.setText(q.hints[used-1] if used else "Ask me about hashes, time zones, evidence or scoring. You can use two hints per question without losing points.")
-        self.hint.setText(f"Hint  {used}/2" if used < 2 else "Repeat hint")
+        self.hint.setText(("1. Nudge", "2. Focus", "Repeat hint")[used])
         self.input.clear()
         self.update_next()
 
@@ -425,7 +646,7 @@ class PracticePage(QWidget):
         response, step = teach(question, self.lab.questions[i].hints, self.attempt.hints[i])
         self.attempt.hints[i] = step
         self.reply.setText(response)
-        self.hint.setText(f"Hint  {step}/2" if step < 2 else "Repeat hint")
+        self.hint.setText(("1. Nudge", "2. Focus", "Repeat hint")[step])
         self.persist()
 
     def debrief(self):
@@ -444,6 +665,15 @@ class PracticePage(QWidget):
         self.advance = button("Next case" if self.active < 4 else "Finish", self.advance_case, True)
         score.addWidget(self.advance)
         info.addWidget(label(self.lab.takeaway, 14, "#bff6eb", True, True))
+        review = row(info)
+        review.addWidget(button("Courtroom Mode", self.court, True))
+        review.addWidget(button("Performance report", self.performance))
+        from clueslate.ui.pages.classroom import export_result
+        review.addWidget(button("Export for instructor", lambda: export_result(self)))
+        review.addStretch()
+        if self.lab.key in LEADS:
+            tip, limit = LEADS[self.lab.key]
+            info.addWidget(label(f"Testing the tip   /   {tip}   {limit}", 13, "#ffc489", wrap=True))
         if a.notes.strip():
             outer.addWidget(label("Your notes   /   " + a.notes, 13, MUTED, wrap=True))
         self.feedback = []
@@ -489,7 +719,7 @@ class PracticePage(QWidget):
         fingerprint = label("SHA-256    " + exhibit.digest, 13, MINT)
         fingerprint.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(fingerprint)
-        layout.addWidget(button("Back to debrief", dialog.accept, True))
+        layout.addWidget(button("Back", dialog.accept, True))
         dialog.resize(720, 420)
         dialog.exec()
         dialog.deleteLater()

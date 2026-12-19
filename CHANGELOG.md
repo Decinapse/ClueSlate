@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 Beta 6 preview
+
+- Defend or revise testimony in all five cases. Review confidence, citations and misleading tips.
+- Compare dated events, bookmark exhibits, record hypotheses and follow optional guided progression.
+- Create offline assignments and review student exports. Try the browser introduction and desktop tour.
+- Read earlier progress and store new attempts separately.
+
 ## 0.8.0 Beta 5
 
 - All 20 questions now pair the supported conclusion with a plausible alternative, a linked exhibit and an explanation of its limits.
