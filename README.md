@@ -4,7 +4,7 @@
 
 Open the HTML file locally in a browser. For Windows x64, [download the Beta 6 executable and check its SHA-256](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6). Run ClueSlate.exe in a new writable folder. The launcher remains unsigned. First setup downloads around 93 MB. Keep Windows protections enabled.
 
-Submit any practice case to unlock **Courtroom Mode**. Respond to the challenge with a claim, an exhibit and a written argument. Submit testimony before changing questions. Review your reasoning against a prepared explanation. Written reasoning is self-reviewed. Original scores stay fixed.
+Submit any practice case to unlock **Courtroom Mode**. Respond to the challenge with a claim, an exhibit and a written argument. This development branch saves drafts locally when you change questions. Submit testimony to include it in reports. The published Beta 6 still requires submission before switching questions. Review your reasoning against a prepared explanation. Written reasoning is self-reviewed. Original scores stay fixed.
 
 ## Code signing policy
 

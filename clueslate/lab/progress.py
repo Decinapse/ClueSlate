@@ -18,6 +18,7 @@ class Attempt:
     hypotheses: dict = field(default_factory=dict)
     defenses: dict = field(default_factory=dict)
     guided: bool = True
+    testimony_drafts: dict = field(default_factory=dict)
 
     @classmethod
     def new(cls, lab):

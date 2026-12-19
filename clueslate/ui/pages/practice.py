@@ -5,7 +5,7 @@ from string import ascii_uppercase as LETTERS
 from zipfile import ZipFile
 import math
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtWidgets import (
     QCheckBox, QListWidget, QAbstractItemView,
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
@@ -376,23 +376,43 @@ class PracticePage(QWidget):
         line.addWidget(source, 1)
         line.addWidget(button("Inspect record", lambda: self.view_source(self.lab.files[source.currentIndex()])))
         argument = QPlainTextEdit()
+        argument.setAccessibleName("Courtroom testimony")
+        source.setAccessibleName("Exhibit for testimony")
+        pick.setAccessibleName("Courtroom challenge")
         argument.setPlaceholderText("Explain what this record proves and why the competing claim falls short.")
         layout.addWidget(argument)
         verdict = label("", 13, MINT, wrap=True)
         layout.addWidget(verdict)
+
+        draft_notice = "Draft saved locally. Only submitted testimony appears in reports."
+
+        def save_draft():
+            i = pick.currentIndex()
+            key = str(i)
+            draft = [claim.currentIndex(), LETTERS[source.currentIndex()], argument.toPlainText()]
+            saved = a.defenses.get(key)
+            if draft == (saved or [*a.answers[i], ""]):
+                a.testimony_drafts.pop(key, None)
+                verdict.setText(ruling(self.lab.questions[i], a.answers[i], saved) if saved else "")
+            else:
+                a.testimony_drafts[key] = draft
+                verdict.setText(draft_notice)
+            self.persist()
 
         def present(i):
             q = self.lab.questions[i]
             prompt.setText(q.prompt)
             testimony.setText(challenge(q, a.answers[i]))
             saved = a.defenses.get(str(i))
-            choice, ref, text = saved or (*a.answers[i], "")
-            claim.clear()
-            claim.addItems(q.choices)
-            claim.setCurrentIndex(choice)
-            source.setCurrentIndex(LETTERS.index(ref))
-            argument.setPlainText(text)
-            verdict.setText(ruling(q, a.answers[i], saved) if saved else "")
+            draft = a.testimony_drafts.get(str(i))
+            choice, ref, text = draft or saved or (*a.answers[i], "")
+            with QSignalBlocker(claim), QSignalBlocker(source), QSignalBlocker(argument):
+                claim.clear()
+                claim.addItems(q.choices)
+                claim.setCurrentIndex(choice)
+                source.setCurrentIndex(LETTERS.index(ref))
+                argument.setPlainText(text)
+            verdict.setText(draft_notice if draft else ruling(q, a.answers[i], saved) if saved else "")
 
         def defend():
             i = pick.currentIndex()
@@ -405,9 +425,13 @@ class PracticePage(QWidget):
                 return
             defense = [claim.currentIndex(), LETTERS[source.currentIndex()], text]
             a.defenses[str(i)] = defense
+            a.testimony_drafts.pop(str(i), None)
             self.persist()
             verdict.setText(ruling(self.lab.questions[i], a.answers[i], defense))
 
+        argument.textChanged.connect(save_draft)
+        claim.currentIndexChanged.connect(save_draft)
+        source.currentIndexChanged.connect(save_draft)
         pick.currentIndexChanged.connect(present)
         present(0)
         actions = row(layout)

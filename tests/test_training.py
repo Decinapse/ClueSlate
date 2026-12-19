@@ -48,7 +48,7 @@ def test_legacy_state(case):
     a.notes = "keep"
     ensure(case.db)
     data = vars(a).copy()
-    for k in ("confidence","bookmarks","defenses","hypotheses","guided"):
+    for k in ("confidence","bookmarks","defenses","hypotheses","guided","testimony_drafts"):
         del data[k]
     case.db.execute("INSERT INTO practice_v1(state,lab,updated) VALUES(?,?,0)",(json.dumps(data),lab.key))
     assert load(case.db,lab) == a
@@ -155,4 +155,57 @@ def test_classroom_result_roundtrip(app,case,monkeypatch,tmp_path):
     QTimer.singleShot(0,inspect)
     dlg.dashboard()
     assert seen == ["Student 7   /   The wrong door   /   100/100"]
+    page.close()
+
+
+def test_courtroom_draft_resume_and_privacy(app, case):
+    page = PracticePage(case)
+    page.refresh()
+    page.open_lab(0)
+    for q in page.lab.questions:
+        page.choose(q.correct)
+        page.citation.setCurrentIndex(ord(q.cite)-64)
+        page.next.click()
+
+    observed = []
+
+    def write():
+        dlg = app.activeModalWidget()
+        try:
+            pick, claim, source = dlg.findChildren(QComboBox)
+            text = dlg.findChild(QPlainTextEdit)
+            text.setPlainText("Submitted version")
+            click(dlg, "Submit testimony")
+            claim.setCurrentIndex(2)
+            source.setCurrentIndex(3)
+            text.setPlainText("Private revision")
+            pick.setCurrentIndex(1)
+            observed.append(text.toPlainText())
+            pick.setCurrentIndex(0)
+            observed.append(text.toPlainText())
+        finally:
+            dlg.accept()
+
+    QTimer.singleShot(0, write)
+    page.court()
+    page.home()
+    page.open_lab(0)
+    a = page.attempt
+    assert observed == ["", "Private revision"]
+    assert a.testimony_drafts == {"0": [2, "D", "Private revision"]}
+    assert "Submitted version" in report(page.lab,a)
+    assert "Private revision" not in report(page.lab,a)
+
+    def submit():
+        dlg = app.activeModalWidget()
+        try:
+            click(dlg, "Submit testimony")
+        finally:
+            dlg.accept()
+
+    QTimer.singleShot(0, submit)
+    page.court()
+    assert not a.testimony_drafts
+    assert a.defenses["0"] == [2,"D","Private revision"]
+    assert a.best == 100
     page.close()
