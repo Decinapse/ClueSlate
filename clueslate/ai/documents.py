@@ -24,6 +24,10 @@ def _matches_managed_path(path: Path) -> bool:
     resolved = path.resolve(strict=True)
     if resolved == path:
         return True
+    # macOS routes /var and /tmp through /private. Only permit that
+    # exact system prefix change, never links inside managed evidence.
+    if sys.platform == "darwin" and path.parts[:2] in (("/", "var"), ("/", "tmp")):
+        return resolved == Path("/private").joinpath(*path.parts[1:])
     if sys.platform != "win32":
         return False
 
