@@ -1,0 +1,43 @@
+name: Publish Beta 5
+on:
+  push:
+    tags: ['v0.8.0-beta.5']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and verify Windows ZIP
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo
+          import hashlib, subprocess, re
+          import io, tarfile
+          tree = subprocess.check_output(['git','write-tree']).strip().decode()
+          archive = tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['git','archive','--format=tar',tree])))
+          files = [m.name for m in archive if m.isfile()]
+          out = Path('ClueSlate-0.8.0-beta5-windows.zip')
+          with ZipFile(out,'w') as z:
+              for name in files:
+                  if name.startswith('.git'):
+                      continue
+                  data = archive.extractfile(name).read()
+                  if name in ('README.md','RELEASE.md'):
+                      data = re.sub(rb'(?m)^\x60[a-f0-9]{64}\x60\r?$', b'[See the published checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.5)',data)
+                      data = re.sub(rb'\([0-9.]+ MB ZIP\)',b'(Windows ZIP)',data)
+                  info = ZipInfo('ClueSlate/'+name)
+                  info.create_system = 0
+                  z.writestr(info, data)
+          print(out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
+          PY
+          echo 'dc3cfa92c63608892560a5a4239a81aa109fa3f020497f1c79def63a06d83781  ClueSlate-0.8.0-beta5-windows.zip' | sha256sum --check
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ClueSlate-0.8.0-beta5-windows.zip --verify-tag --title "ClueSlate 0.8 Beta 5" --notes-file RELEASE.md --latest

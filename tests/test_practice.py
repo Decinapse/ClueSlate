@@ -4,7 +4,7 @@ from hashlib import sha256
 from zipfile import ZipFile
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QPlainTextEdit
+from PySide6.QtWidgets import QLabel, QPlainTextEdit
 import pytest
 
 from test_core import app, case
@@ -143,4 +143,40 @@ def test_debrief_source_and_retry(case, app):
     page.retry.click()
     assert page.note.toPlainText() == "Check the time"
     assert not page.next.isEnabled() and page.attempt.best == 90
+    page.close()
+
+
+@pytest.mark.parametrize("index", range(len(LABS)), ids=[lab.key for lab in LABS])
+def test_alternative_evidence_after_submission(case, app, index):
+    lab = LABS[index]
+    page = PracticePage(case)
+    page.refresh()
+    page.cards[index].click()
+    for i, q in enumerate(lab.questions):
+        alt = q.alternative
+        assert alt.choice in range(len(q.choices)) and alt.choice != q.correct
+        assert len(alt.cite) == 1 and 0 <= ord(alt.cite) - 65 < len(lab.files)
+        assert alt.explanation and alt.explanation != q.reason
+        assert alt.explanation not in [w.text() for w in page.findChildren(QLabel)]
+        page.options[alt.choice if i % 2 else q.correct].click()
+        page.citation.setCurrentIndex(ord(q.cite) - 64)
+        page.next.click()
+    assert page.attempt.best == 70
+    labels = [w.text() for w in page.findChildren(QLabel)]
+    assert len(page.alternative_sources) == len(lab.questions)
+    seen = []
+
+    def inspect_source():
+        dialog = app.activeModalWidget()
+        seen.append((dialog.windowTitle(), dialog.findChild(QPlainTextEdit).toPlainText()))
+        dialog.accept()
+
+    for q, view in zip(lab.questions, page.alternative_sources):
+        alt = q.alternative
+        assert q.reason in labels and alt.explanation in labels
+        assert f"Alternative to test   {q.choices[alt.choice]}" in labels
+        source = lab.files[ord(alt.cite) - 65]
+        QTimer.singleShot(0, inspect_source)
+        view.click()
+        assert seen[-1] == (source.filename, exhibit_text(source))
     page.close()

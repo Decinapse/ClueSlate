@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 Beta 5
+
+- All 20 questions now pair the supported conclusion with a plausible alternative, a linked exhibit and an explanation of its limits.
+- The Windows download includes a SmartScreen notice and SHA-256 verification instructions.
+
 ## 0.8.0 Beta 4
 
 - Fixed missing results in the offline assistant when Windows uses a short folder name. The reader still checks the managed path, file size and SHA-256 digest.

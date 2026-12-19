@@ -2,19 +2,40 @@
 
 A concert venue sent fans to the wrong entrance. You have two poster drafts, a copy of the venue display and a log from a shared account. **Which file was shown? Can the log tell you who put it there?**
 
-ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, review how your answers and citations were scored.
+ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, compare your conclusion with a plausible alternative and see which evidence rules it out or leaves it unproven.
 
-**Student beta 4** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
+**Student beta 5** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
 
-[Get the Windows ZIP](https://github.com/ethanbickhart2-cyber/ClueSlate/releases) · [First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
+**[Download ClueSlate Beta 5 for Windows x64](https://github.com/Decinapse/ClueSlate/releases/download/v0.8.0-beta.5/ClueSlate-0.8.0-beta5-windows.zip)** (1.3 MB ZIP)
+
+**Before you run it** — The launcher is unsigned, so Microsoft Defender SmartScreen may show “Windows protected your PC” or an unknown publisher. First setup downloads about 93 MB from Python.org and PyPI. Keep Windows protections on.
+
+**SHA-256 for `ClueSlate-0.8.0-beta5-windows.zip`**
+
+`dc3cfa92c63608892560a5a4239a81aa109fa3f020497f1c79def63a06d83781`
+
+<details>
+<summary>Check the ZIP in PowerShell before extracting it</summary>
+
+Open PowerShell in the folder containing the ZIP and run
+
+```powershell
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\ClueSlate-0.8.0-beta5-windows.zip').Hash
+```
+
+Compare all 64 characters, ignoring capitalization. If they differ, stop and discard the file. A match confirms the ZIP matches this release. It cannot identify the publisher or guarantee safety.
+
+</details>
+
+[First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
 
 ![ClueSlate practice screen with five cases, time estimates and progress](docs/practice.png)
 
 ## Start on Windows
 
-1. From [Releases](https://github.com/ethanbickhart2-cyber/ClueSlate/releases), find **v0.8.0-beta.4** and download **ClueSlate-0.8.0-beta4-windows.zip**. If the attachment is pending, **Code → Download ZIP** gives you the current source.
+1. Download the Windows ZIP above and check its SHA-256 before extracting it.
 2. Choose **Extract All** into a new, writable folder. Open the extracted folder that contains **ClueSlate.bat**. Keep older copies separate to preserve their notes and scores.
-3. Double-click **ClueSlate.bat**. The unsigned launcher downloads about 93 MB from Python.org and the Python Package Index, verifies the SHA-256 hashes and tests both the practice lab and the offline workbench. Keep the setup window open. The runtime stays in this folder. You do not need to install Python first.
+3. Double-click **ClueSlate.bat**. Keep the setup window open while the launcher checks the downloaded dependencies and tests the practice lab and offline workbench. The runtime stays in this folder.
 4. In **Practice**, start **The wrong door**. Compare the display with each design using **Compare files**. Try adding a space to a temporary copy and watch the fingerprint change.
 5. Choose an answer and a source for each question. Try **Hint** or ask “What is a hash?” After the fourth question, select **Submit case**. Use **View** to reopen any record in the debrief.
 
@@ -38,7 +59,7 @@ Progress is shared by anyone using the same data folder. By default it lives in 
 
 ## Help test the beta
 
-Try the first case without a walkthrough. Then tell us where you got stuck, which hint helped and whether you chose to try another case. Open a [Student feedback issue](https://github.com/ethanbickhart2-cyber/ClueSlate/issues/new?template=student-feedback.md) with the fictional case name and question number. Keep personal details, real evidence and screenshots of private files out of public issues.
+Try the first case without a walkthrough. Then tell us where you got stuck, which hint helped and whether you chose to try another case. Open a [Student feedback issue](https://github.com/Decinapse/ClueSlate/issues/new?template=student-feedback.md) with the fictional case name and question number. Keep personal details, real evidence and screenshots of private files out of public issues.
 
 ## Optional workbench
 

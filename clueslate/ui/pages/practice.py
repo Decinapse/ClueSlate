@@ -448,6 +448,7 @@ class PracticePage(QWidget):
             outer.addWidget(label("Your notes   /   " + a.notes, 13, MUTED, wrap=True))
         self.feedback = []
         self.sources = []
+        self.alternative_sources = []
         for i, (q, earned) in enumerate(zip(self.lab.questions, pts)):
             block = panel(outer)
             choice, ref = a.answers[i]
@@ -463,6 +464,15 @@ class PracticePage(QWidget):
             self.sources.append(view)
             block.addWidget(label(q.reason, 13, wrap=True))
             self.feedback.append(q.reason)
+
+            alt = q.alternative
+            source = self.lab.files[LETTERS.index(alt.cite)]
+            comparison = row(block)
+            comparison.addWidget(label(f"Alternative to test   {q.choices[alt.choice]}", 13, "#ffc489", True, True), 1)
+            inspect = button(f"View {alt.cite} · {source.filename}", lambda f=source: self.view_source(f))
+            comparison.addWidget(inspect)
+            self.alternative_sources.append(inspect)
+            block.addWidget(label(alt.explanation, 13, wrap=True))
         outer.addStretch()
 
     def view_source(self, exhibit):
