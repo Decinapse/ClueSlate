@@ -29,7 +29,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'Build failed' }
           $test = New-Item -Type Directory -Path "$env:RUNNER_TEMP/preview"
           Copy-Item candidate/ClueSlate.exe $test
-          $out = & "$test/ClueSlate.exe" --check-only 2>&1
+          # Let Windows PowerShell 5.1 discover its own built-in modules outside pwsh.
+          $modules = $env:PSModulePath
+          try {
+            Remove-Item Env:PSModulePath
+            $out = & "$test/ClueSlate.exe" --check-only 2>&1
+          } finally {
+            $env:PSModulePath = $modules
+          }
           if ($LASTEXITCODE) { $out | Select-Object -Last 12 | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
           if ($LASTEXITCODE -or !(Test-Path "$test/ClueSlate-0.8.0-beta6/.student-runtime/ready-080")) { throw 'Setup failed' }
           if ((Get-AuthenticodeSignature candidate/ClueSlate.exe).Status -ne 'NotSigned') { throw 'Unexpected signature state' }
