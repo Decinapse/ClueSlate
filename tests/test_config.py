@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from clueslate.config import AppConfig, LLMSettings
@@ -37,12 +38,16 @@ def test_load_missing_file_yields_defaults(tmp_path: Path):
     assert loaded.llm.api_key == "local"
 
 
-def test_load_no_args_defaults_to_cwd_data(tmp_path: Path, monkeypatch):
-    """main.py calls AppConfig.load() with no arguments — regression guard."""
+def test_load_no_args_uses_platform_storage(tmp_path: Path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    expected = Path("data")
+    if sys.platform == "darwin":
+        expected = tmp_path / "Library" / "Application Support" / "ClueSlate"
     loaded = AppConfig.load()
-    assert loaded.data_dir == Path("data")
-    assert loaded.db_path == Path("data") / "clueslate.db"
+    assert loaded.data_dir == expected
+    assert loaded.db_path == expected / "clueslate.db"
+
 
 def test_server_key_stays_in_memory(tmp_path):
     cfg = AppConfig(data_dir=tmp_path)

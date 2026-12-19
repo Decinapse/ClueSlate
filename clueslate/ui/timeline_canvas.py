@@ -217,7 +217,8 @@ class TimelineCanvas(QWidget):
         p.fillRect(self.rect(), QColor("#0b0e14"))
 
         # lane backgrounds + source labels
-        font = QFont("Segoe UI", 9)
+        font = QFont(self.font())
+        font.setPixelSize(12)
         p.setFont(font)
         for i, src in enumerate(self._lanes):
             y = rect.top() + i * LANE_H
@@ -275,7 +276,8 @@ class TimelineCanvas(QWidget):
         # first tick at/after t0 aligned to step
         t = self._t0
         t = math.ceil(t / step_s) * step_s
-        font = QFont("Segoe UI", 8.5)
+        font = QFont(self.font())
+        font.setPixelSize(11)
         p.setFont(font)
         while t <= self._t1:
             x = self._x_of_ts(t)

@@ -278,10 +278,16 @@ def dark_qss() -> str:
 
 def apply_theme(app) -> None:
     """Install the dark stylesheet on a QApplication."""
-    from PySide6.QtGui import QColor, QFont, QFontDatabase
+    import sys
+    from PySide6.QtGui import QFont, QFontDatabase
     app.setStyle("Fusion")
-    app.setStyleSheet(_QSS.format())
-    font = QFont("Segoe UI", 10)
+    style = _QSS.format()
+    if sys.platform == "darwin":
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+        style = style.replace('font-family: "Segoe UI", "Inter", system-ui, sans-serif;', '')
+    else:
+        font = QFont("Segoe UI", 10)
+    app.setStyleSheet(style)
     app.setFont(font)
 
 _QSS = _QSS.replace("#77809a","#a1b2ca").replace("#11151f","#131e2b").replace("#0b0e14","#09111b").replace("#0d1119","#0e1925").replace("#1f2739","#26384a")
