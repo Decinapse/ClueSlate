@@ -88,13 +88,33 @@ def exhibit_text(f):
     return text
 
 
+def first_difference(left, right):
+    """Describe the first mismatching byte, including unequal-length prefixes."""
+    if left == right:
+        return "Every byte matches. The files alone cannot tell you who copied them."
+    pos = next((i for i, (a, b) in enumerate(zip(left, right)) if a != b),
+               min(len(left), len(right)))
+
+    def describe(data):
+        if pos == len(data):
+            return "end of file"
+        value = data[pos]
+        name = {9: "tab", 10: "line feed", 13: "carriage return", 32: "space"}.get(value)
+        if 33 <= value <= 126:
+            name = repr(chr(value))
+        return f"0x{value:02X}" + (f" ({name})" if name else "")
+
+    return (f"First difference at byte {pos + 1:,} (offset {pos:,})"
+            f"   /   First file {describe(left)}   /   Second file {describe(right)}")
+
+
 class Compare(QDialog):
     """Modify a temporary copy to demonstrate the effect of a single byte."""
     def __init__(self, lab, selected, parent):
         super().__init__(parent)
         self.lab = lab
         self.setWindowTitle("Compare file fingerprints")
-        self.resize(680, 400)
+        self.resize(720, 486)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(12)
@@ -103,6 +123,7 @@ class Compare(QDialog):
         self.selectors, self.values = [], []
         for idx in (selected, (selected + 1) % len(lab.files)):
             box = QComboBox()
+            box.setAccessibleName("Second file" if self.selectors else "First file")
             box.addItems(names(lab))
             box.setCurrentIndex(idx)
             self.selectors.append(box)
@@ -111,9 +132,12 @@ class Compare(QDialog):
             value.setTextInteractionFlags(Qt.TextSelectableByMouse)
             layout.addWidget(value)
             self.values.append(value)
-            box.currentIndexChanged.connect(self.calculate)
+            box.currentIndexChanged.connect(self.change_file)
         self.status = label("", 15, MINT, True)
         layout.addWidget(self.status)
+        self.difference = label("", 14, "#b9dfff", wrap=True)
+        self.difference.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(self.difference)
         self.detail = label("", 13, MUTED, wrap=True)
         layout.addWidget(self.detail)
         actions = row(layout)
@@ -122,6 +146,11 @@ class Compare(QDialog):
         actions.addWidget(self.modify)
         actions.addStretch()
         actions.addWidget(button("Done", self.accept, True))
+        self.calculate()
+
+    def change_file(self, *_):
+        # Never carry an experimental change into a new comparison.
+        self.modify.setChecked(False)
         self.calculate()
 
     def calculate(self, *_):
@@ -134,7 +163,8 @@ class Compare(QDialog):
             widget.setText(sha256(data).hexdigest())
         self.status.setText(("Same bytes" if left == right else "Different bytes") +
                             f"   /   {len(left):,} and {len(right):,} bytes")
-        self.detail.setText("One temporary space added. Original exhibits are unchanged." if edited else
+        self.difference.setText(first_difference(left, right))
+        self.detail.setText("Comparing a temporary copy with an added space. Original exhibits are unchanged." if edited else
                             "Try choosing the same file twice, then change one byte. This experiment leaves the exhibits intact.")
 
 
@@ -490,6 +520,9 @@ class PracticePage(QWidget):
         actions.addWidget(label("Evidence", 16, bold=True))
         actions.addStretch()
         self.compare = button("Compare files", self.compare_files)
+        self.cite_open = button("Cite exhibit", self.cite_visible)
+        self.cite_open.setToolTip("Use the open exhibit as the source for this question.")
+        actions.addWidget(self.cite_open)
         actions.addWidget(self.compare)
         self.picker = QComboBox()
         self.picker.setAccessibleName("Evidence file")
@@ -549,6 +582,8 @@ class PracticePage(QWidget):
         self.confidence.currentIndexChanged.connect(self.rate)
         right.addWidget(self.confidence)
         right.addWidget(self.citation)
+        self.readiness = label("", 12, MUTED, wrap=True)
+        right.addWidget(self.readiness)
         nav = row(right)
         self.prev = button("Previous", lambda: self.move(-1))
         nav.addWidget(self.prev)
@@ -579,6 +614,8 @@ class PracticePage(QWidget):
         if index < 0:
             return
         self.exhibit = index
+        self.cite_open.setText(f"Cite {LETTERS[index]}")
+        self.cite_open.setAccessibleName(f"Cite exhibit {LETTERS[index]} for this question")
         f = self.lab.files[index]
         self.origin.setText(f"{f.origin}    /    {len(f.data):,} bytes")
         self.digest.setText(f.digest[:32] + "\n" + f.digest[32:])
@@ -629,7 +666,20 @@ class PracticePage(QWidget):
 
     def update_next(self):
         choice, source = self.attempt.answers[self.attempt.current]
-        self.next.setEnabled(choice >= 0 and bool(source))
+        missing = []
+        if choice < 0:
+            missing.append("choose an answer")
+        if not source:
+            missing.append("cite an exhibit")
+        message = ("To continue, " + " and ".join(missing) + "." if missing else
+                   f"Answer saved with exhibit {source}.")
+        self.readiness.setText(message)
+        self.next.setAccessibleDescription(message)
+        self.next.setEnabled(not missing)
+
+    def cite_visible(self):
+        # The first item is the empty prompt. Use the normal save/validation path.
+        self.citation.setCurrentIndex(self.picker.currentIndex() + 1)
 
     def choose(self, index):
         self.attempt.answers[self.attempt.current][0] = index
