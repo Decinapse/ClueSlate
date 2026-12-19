@@ -1,7 +1,8 @@
 name: Publish unsigned Beta 6 prerelease
 on:
   push:
-    tags: ['v0.8.0-beta.6']
+    branches: [beta-6]
+    paths: ['.github/workflows/beta6.yml']
 permissions:
   contents: write
 jobs:
@@ -12,6 +13,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: v0.8.0-beta.6
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -21,10 +23,15 @@ jobs:
           PYTHONUTF8: '1'
           QT_QPA_PLATFORM: offscreen
         run: |
-          python scripts/build_launcher.py candidate
+          $ErrorActionPreference = 'Stop'
+          $out = python scripts/build_launcher.py candidate 2>&1
+          if ($LASTEXITCODE) { $out | Select-Object -Last 8 | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
           if ($LASTEXITCODE) { throw 'Build failed' }
-          & .\candidate\ClueSlate.exe --check-only
-          if ($LASTEXITCODE -or !(Test-Path 'candidate/ClueSlate-0.8.0-beta6/.student-runtime/ready-080')) { throw 'Setup failed' }
+          $test = New-Item -Type Directory -Path "$env:RUNNER_TEMP/preview"
+          Copy-Item candidate/ClueSlate.exe $test
+          $out = & "$test/ClueSlate.exe" --check-only 2>&1
+          if ($LASTEXITCODE) { $out | Select-Object -Last 12 | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
+          if ($LASTEXITCODE -or !(Test-Path "$test/ClueSlate-0.8.0-beta6/.student-runtime/ready-080")) { throw 'Setup failed' }
           if ((Get-AuthenticodeSignature candidate/ClueSlate.exe).Status -ne 'NotSigned') { throw 'Unexpected signature state' }
           $digest = (Get-FileHash candidate/ClueSlate.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$digest  ClueSlate.exe" | Set-Content candidate/ClueSlate.exe.sha256 -Encoding ascii
