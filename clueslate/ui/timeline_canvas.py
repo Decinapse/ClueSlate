@@ -75,6 +75,7 @@ class TimelineCanvas(QWidget):
         self.setMinimumHeight(220)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
+        self._index = []
         self._events: list[_Event] = []
         self._lanes: list[str] = []            # source order
         self._lane_of: dict[str, int] = {}
@@ -107,6 +108,8 @@ class TimelineCanvas(QWidget):
                     details = json.loads(r["details"] or "{}")
                 except Exception:
                     details = {}
+            if not isinstance(details, dict):
+                details = {}
             sev = "informational"
             if severity_of and r.get("finding_id") in severity_of:
                 sev = severity_of[r["finding_id"]]
@@ -120,6 +123,25 @@ class TimelineCanvas(QWidget):
                 severity=sev,
             ))
         self._events.sort(key=lambda e: e.ts)
+        self._loaded = self._events
+        self._index = [(e, " ".join((e.title, e.source, e.category,
+                       e.ts.isoformat(), f"F{e.finding_id}" if e.finding_id else "",
+                       f"E{e.evidence_id}" if e.evidence_id else "",
+                       json.dumps(e.details, ensure_ascii=False, default=str))).casefold())
+                       for e in self._loaded]
+        self.filter_events(set(e.source for e in self._loaded), "", "")
+
+    def filter_events(self, sources, query, severity):
+        terms = query.casefold().split()
+        self._hover = None
+        self._y_jitter.clear()
+        self._events = [e for e, text in self._index if e.source in sources
+                        and (not severity or e.severity.casefold() == severity)
+                        and all(t in text for t in terms)]
+        self._layout_events()
+        return self._events
+
+    def _layout_events(self):
         sources = sorted({e.source for e in self._events})
         self._lanes = sources
         self._lane_of = {s: i for i, s in enumerate(sources)}

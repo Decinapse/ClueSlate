@@ -8,9 +8,9 @@ using System.Security.Cryptography;
 [assembly: AssemblyTitle("ClueSlate")]
 [assembly: AssemblyProduct("ClueSlate")]
 [assembly: AssemblyDescription("ClueSlate digital forensics practice lab")]
-[assembly: AssemblyVersion("0.8.0.6")]
-[assembly: AssemblyFileVersion("0.8.0.6")]
-[assembly: AssemblyInformationalVersion("0.8.0-beta.6")]
+[assembly: AssemblyVersion("0.8.0.7")]
+[assembly: AssemblyFileVersion("0.8.0.7")]
+[assembly: AssemblyInformationalVersion("0.8.0-beta.7")]
 
 internal static class Launcher {
     private static void CheckOrExtract(string root, bool create) {
@@ -44,7 +44,7 @@ internal static class Launcher {
         bool check = args.Length == 1 && args[0] == "--check-only";
         if (args.Length > 0 && !check) return 2;
         try {
-            string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ClueSlate-0.8.0-beta6");
+            string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ClueSlate-0.8.0-beta7");
             if (!Directory.Exists(root)) {
                 Console.WriteLine("ClueSlate will unpack beside this launcher and download about 93 MB on first setup.");
                 string stage = root + "-" + Guid.NewGuid().ToString("N").Substring(0,8);
