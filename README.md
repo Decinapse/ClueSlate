@@ -1,12 +1,20 @@
 # ClueSlate
 
-**Beta 6 local preview** ? [Browser investigation](docs/preview/index.html) ? [60-second tour](docs/preview/tour.mp4) ? [Create a case](docs/Creating-Cases.md) ? [Roadmap](ROADMAP.md)
+**Beta 6 unsigned prerelease** | [Browser investigation](docs/preview/index.html) | [60-second tour](docs/preview/tour.mp4) | [Create a case](docs/Creating-Cases.md) | [Roadmap](ROADMAP.md)
 
-Open the HTML file locally in a browser. To run the desktop preview on Windows, extract this package into a fresh folder and open ClueSlate.bat. The launcher remains unsigned. First setup downloads around 93 MB. Keep Windows protections enabled.
+Open the HTML file locally in a browser. For Windows x64, [download the Beta 6 executable and check its SHA-256](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6). Run ClueSlate.exe in a new writable folder. The launcher remains unsigned. First setup downloads around 93 MB. Keep Windows protections enabled.
 
 Submit any practice case to unlock **Courtroom Mode**. Respond to the challenge with a claim, an exhibit and a written argument. Submit testimony before changing questions. Review your reasoning against a prepared explanation. Written reasoning is self-reviewed. Original scores stay fixed.
 
-The public download below is the previous release.
+## Code signing policy
+
+Decinapse maintains the project and reviews and approves releases.
+
+The maintainer is pursuing SignPath Foundation signing for future releases. This preview has no digital signature or endorsement. The maintainer reviews release source, checks the Windows build and approves release artifacts. Only ClueSlate's own executable is intended for signing. Third-party downloads are verified separately during setup.
+
+Practice progress is local. Exported reports can include answers and testimony. Share them only with intended recipients. Setup contacts dependency hosts. Review optional model settings before using private data.
+
+## Previous release
 
 A concert venue sent fans to the wrong entrance. You have two poster drafts, a copy of the venue display and a log from a shared account. **Which file was shown? Can the log tell you who put it there?**
 

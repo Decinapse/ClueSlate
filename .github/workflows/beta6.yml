@@ -1,0 +1,35 @@
+name: Publish unsigned Beta 6 prerelease
+on:
+  push:
+    tags: ['v0.8.0-beta.6']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compile and test the packaged launcher
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python scripts/build_launcher.py candidate
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          & .\candidate\ClueSlate.exe --check-only
+          if ($LASTEXITCODE -or !(Test-Path 'candidate/ClueSlate-0.8.0-beta6/.student-runtime/ready-080')) { throw 'Setup failed' }
+          if ((Get-AuthenticodeSignature candidate/ClueSlate.exe).Status -ne 'NotSigned') { throw 'Unexpected signature state' }
+          $digest = (Get-FileHash candidate/ClueSlate.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  ClueSlate.exe" | Set-Content candidate/ClueSlate.exe.sha256 -Encoding ascii
+          (Get-Content RELEASE.md -Raw).Replace('**Unsigned preview.**', "**SHA-256**  $digest`n`n**Unsigned preview.**") | Set-Content candidate/notes.md
+      - name: Publish without changing Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.8.0-beta.6 candidate/ClueSlate.exe candidate/ClueSlate.exe.sha256 --prerelease --latest=false --verify-tag --title "ClueSlate 0.8 Beta 6 - Unsigned Windows preview" --notes-file candidate/notes.md
