@@ -27,11 +27,23 @@ Compare all 64 characters, ignoring capitalization. If they differ, stop and dis
 
 </details>
 
+### Test Beta 6 on Windows
+
+[Beta 6 prerelease and SHA-256 checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6) | [One-minute video tour](https://github.com/Decinapse/ClueSlate/blob/v0.8.0-beta.6/docs/preview/tour.mp4)
+
+Try **The wrong door**, submit your findings and open **Courtroom Mode**. Can you identify who loaded the poster from a shared login? Inspect the competing evidence and defend or revise your claim. Submit testimony before switching questions.
+
+The **unsigned** ClueSlate.exe may trigger SmartScreen. Verify the EXE against the prerelease checksum, then run it in a new writable folder. First setup downloads about 93 MB. Keep Windows protections on. [Share feedback](https://github.com/Decinapse/ClueSlate/issues/new?template=student-feedback.md) using fictional details only.
+
+#### Code signing policy
+
+Decinapse maintains the project, reviews builds and approves releases. ClueSlate has applied to SignPath Foundation for future signing. The current downloads are unsigned. See [security and case privacy](SECURITY.md).
+
 [First case walkthrough](docs/First-Case.md) · [Run the tests](#development) · [Contribute](CONTRIBUTING.md) · [Privacy](SECURITY.md)
 
 ![ClueSlate practice screen with five cases, time estimates and progress](docs/practice.png)
 
-## Start on Windows
+## Start Beta 5 on Windows
 
 1. Download the Windows ZIP above and check its SHA-256 before extracting it.
 2. Choose **Extract All** into a new, writable folder. Open the extracted folder that contains **ClueSlate.bat**. Keep older copies separate to preserve their notes and scores.
