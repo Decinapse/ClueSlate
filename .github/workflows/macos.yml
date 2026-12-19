@@ -1,0 +1,45 @@
+name: macOS desktop
+on:
+  push:
+    branches: [macos-beta7]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies and build the app
+        shell: bash
+        run: |
+          set -eo pipefail
+          trap 'tail -15 "$RUNNER_TEMP/build.log" | while IFS= read -r line; do echo "::error::$line"; done' ERR
+          python -m pip install -r requirements-dev.txt pyinstaller==6.22.3 2>&1 | tee "$RUNNER_TEMP/build.log"
+          python -m pip check
+          bash scripts/build_mac.sh 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Test desktop
+        run: |
+          python -m pytest -q -rs
+          python scripts/check_device.py
+          python scripts/evaluate_core.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClueSlate-${{ matrix.os }}
+          path: dist/mac-*/*.zip*
+          if-no-files-found: error
+          compression-level: 0

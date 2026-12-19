@@ -1,5 +1,7 @@
 # ClueSlate
 
+[Run Beta 7 on macOS 14 or newer (Apple Silicon and Intel)](docs/macOS.md)
+
 **Beta 6 unsigned prerelease** | [Browser investigation](docs/preview/index.html) | [60-second tour](docs/preview/tour.mp4) | [Create a case](docs/Creating-Cases.md) | [Roadmap](ROADMAP.md)
 
 Open the HTML file locally in a browser. For Windows x64, [download the Beta 6 executable and check its SHA-256](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6). Run ClueSlate.exe in a new writable folder. The launcher remains unsigned. First setup downloads around 93 MB. Keep Windows protections enabled.

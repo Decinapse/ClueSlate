@@ -3,3 +3,5 @@
 *.py text eol=lf
 *.npz binary
 *.png binary
+*.command text eol=lf
+*.sh text eol=lf

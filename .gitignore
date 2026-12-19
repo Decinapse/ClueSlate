@@ -56,3 +56,6 @@ training/*.npz
 /development.npz
 /heldout.npz
 /baseline.json
+/build/
+/dist/
+/ClueSlate.spec

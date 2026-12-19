@@ -7,6 +7,7 @@ own settings independently of the project checkout.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
@@ -42,9 +43,15 @@ class LLMSettings:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
+def default_data_dir() -> Path:
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "ClueSlate"
+    return Path("data")
+
+
 @dataclass
 class AppConfig:
-    data_dir: Path = field(default_factory=lambda: Path("data"))
+    data_dir: Path = field(default_factory=default_data_dir)
     llm: LLMSettings = field(default_factory=LLMSettings)
     settings: dict[str, Any] = field(default_factory=dict)
 
@@ -75,8 +82,9 @@ class AppConfig:
 
     # -- persistence ----------------------------------------------------
     @classmethod
-    def startup(cls, root=Path("data")):
-        marker = Path(root) / "active-folder.txt"
+    def startup(cls, root=None):
+        root = default_data_dir() if root is None else Path(root)
+        marker = root / "active-folder.txt"
         if marker.is_file():
             target = Path(marker.read_text(encoding="utf-8").strip())
             if not target.is_absolute() or not target.is_dir():
@@ -84,9 +92,10 @@ class AppConfig:
             return cls.load(target)
         return cls.load(root)
 
-    def remember_folder(self, root=Path("data")):
-        marker = Path(root) / "active-folder.txt"
-        if self.data_dir.resolve() == Path(root).resolve():
+    def remember_folder(self, root=None):
+        root = default_data_dir() if root is None else Path(root)
+        marker = root / "active-folder.txt"
+        if self.data_dir.resolve() == root.resolve():
             marker.unlink(missing_ok=True)
             return
         marker.parent.mkdir(parents=True, exist_ok=True)
@@ -111,8 +120,8 @@ class AppConfig:
             tmp.unlink(missing_ok=True)
 
     @classmethod
-    def load(cls, data_dir: str | Path = "data") -> "AppConfig":
-        data_dir = Path(data_dir)
+    def load(cls, data_dir: str | Path | None = None) -> "AppConfig":
+        data_dir = default_data_dir() if data_dir is None else Path(data_dir)
         cfg = cls(data_dir=data_dir)
         path = data_dir / "config.json"
         if path.exists():
