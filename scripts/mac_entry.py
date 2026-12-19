@@ -16,7 +16,8 @@ def smoke():
     from scripts.check_lab import exercise
 
     assert weights()
-    app = QApplication([])
+    app = QApplication(["ClueSlate", "-platform", "cocoa"] if sys.platform == "darwin" else [])
+    print("Testing Qt platform:", app.platformName(), flush=True)
     apply_theme(app)
     errors = []
 

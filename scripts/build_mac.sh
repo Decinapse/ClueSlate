@@ -23,6 +23,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 ditto -x -k "$archive" "$tmp"
 binary="$tmp/$app/Contents/MacOS/ClueSlate"
-lipo -verify_arch "$arch" "$binary"
-(cd / && QT_QPA_PLATFORM=offscreen "$binary" --check-bundle)
+lipo "$binary" -verify_arch "$arch"
+echo "Verified $arch executable"
+codesign --verify --deep --strict "$tmp/$app"
+(cd / && "$binary" --check-bundle)
 shasum -a 256 "$archive" > "$archive.sha256"
