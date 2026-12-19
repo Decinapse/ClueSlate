@@ -38,11 +38,11 @@ Compare all 64 characters, ignoring capitalization. If they differ, stop and dis
 
 </details>
 
-### Test Beta 6 on Windows
+### Test Beta 6.1 on Windows
 
-[Beta 6 prerelease and SHA-256 checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6)
+[Beta 6.1 prerelease and SHA-256 checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6.1)
 
-Try **The wrong door**, submit your findings and open **Courtroom Mode**. Can you identify who loaded the poster from a shared login? Inspect the competing evidence and defend or revise your claim. Submit testimony before switching questions.
+Try **The wrong door**, submit your findings and open **Courtroom Mode**. Can you identify who loaded the poster from a shared login? Inspect the competing evidence and defend or revise your claim. Drafts save locally when you switch questions. Only submitted testimony appears in reports.
 
 The **unsigned** ClueSlate.exe may trigger SmartScreen. Verify the EXE against the prerelease checksum, then run it in a new writable folder. First setup downloads about 93 MB. Keep Windows protections on. [Share feedback](https://github.com/Decinapse/ClueSlate/issues/new?template=student-feedback.md) using fictional details only.
 
