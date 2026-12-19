@@ -4,6 +4,17 @@ A concert venue sent fans to the wrong entrance. You have two poster drafts, a c
 
 ClueSlate is a free digital forensics practice lab for Windows. Work through five fictional cases, choose a conclusion and cite the record that supports it. An offline tutor offers hints. After each case, compare your conclusion with a plausible alternative and see which evidence rules it out or leaves it unproven.
 
+**[The wrong door · 30-second Beta 5 demo](docs/preview/ClueSlate-Beta5-Demo.mp4)** · [Download MP4](https://github.com/Decinapse/ClueSlate/raw/main/docs/preview/ClueSlate-Beta5-Demo.mp4) (7.6 MB)
+
+<details>
+<summary>Preview the investigation here (contains first-case spoilers)</summary>
+
+[![ClueSlate compares two poster designs with the venue screen, checks a shared login and reviews the evidence](docs/preview/wrong-door.gif)](docs/preview/ClueSlate-Beta5-Demo.mp4)
+
+The screen matches the draft. The shared account records a file load, but the log alone cannot identify who loaded it. [Read the walkthrough](docs/First-Case.md).
+
+</details>
+
 **Student beta 5** · Windows x64 · [MIT license](LICENSE) · No account, GPU or paid service required for practice
 
 **[Download ClueSlate Beta 5 for Windows x64](https://github.com/Decinapse/ClueSlate/releases/download/v0.8.0-beta.5/ClueSlate-0.8.0-beta5-windows.zip)** (1.3 MB ZIP)
@@ -29,7 +40,7 @@ Compare all 64 characters, ignoring capitalization. If they differ, stop and dis
 
 ### Test Beta 6 on Windows
 
-[Beta 6 prerelease and SHA-256 checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6) | [One-minute video tour](https://github.com/Decinapse/ClueSlate/blob/v0.8.0-beta.6/docs/preview/tour.mp4)
+[Beta 6 prerelease and SHA-256 checksum](https://github.com/Decinapse/ClueSlate/releases/tag/v0.8.0-beta.6)
 
 Try **The wrong door**, submit your findings and open **Courtroom Mode**. Can you identify who loaded the poster from a shared login? Inspect the competing evidence and defend or revise your claim. Submit testimony before switching questions.
 
